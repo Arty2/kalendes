@@ -456,6 +456,11 @@ article[data-style="inverted"] .meta-location {
   -webkit-text-stroke-color: var(--ink-color);
   text-shadow: 0 0 1px var(--ink-color);
 }
+/* The time and location on the ink fill: muted paper, as they are muted ink
+   on a light pill (muted ink on ink barely read). */
+article[data-style="inverted"]:not([data-cal-color]) .meta {
+  color: color-mix(in srgb, var(--ink-color) 42%, var(--paper-color));
+}
 /* A colored calendar's solid pills fill with the calendar colour itself
    (same theme-aware tints as the 1W blocks): ink text, and the halo on every
    line — title, hours, location — is the tint itself (--solid-halo), so it
@@ -463,8 +468,7 @@ article[data-style="inverted"] .meta-location {
 article[data-style="inverted"][data-cal-color] {
   color: var(--ink-color) !important;
 }
-article[data-style="inverted"][data-cal-color] h3,
-article[data-style="inverted"][data-cal-color] .meta {
+article[data-style="inverted"][data-cal-color] :is(h3, .meta-time, .meta-location) {
   -webkit-text-stroke-color: var(--solid-halo);
   text-shadow: 0 0 1px var(--solid-halo);
 }
