@@ -2935,12 +2935,14 @@
   .wg-day-line[data-kind='temp'] {
     background: var(--accent-color);
     pointer-events: auto;
-    cursor: ew-resize;
+    /* Moves the marker; once armed for a duration it resizes (ew-resize below). */
+    cursor: col-resize;
     touch-action: none;
   }
   /* Duration mode armed: thicken the start line so the mode change is visible.
      The haptic pulse announces it on a phone; a mouse has no such channel. */
   .wg-day-line[data-kind='temp'][data-arming='true'] {
+    cursor: ew-resize;
     box-shadow: 0 0 0 1.5px var(--accent-color);
   }
   /* The duration marker's right edge closes the shaded band from the other

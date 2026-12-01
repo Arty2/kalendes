@@ -1908,8 +1908,14 @@
     border-radius: 0;
     background: var(--accent-color);
     z-index: 7;
-    cursor: ew-resize;
+    /* Moves the marker: col-resize. Once a hold arms a duration (data-arming),
+       and on the end edge, which only resizes it: ew-resize. */
+    cursor: col-resize;
     touch-action: none;
+  }
+  .temp-line[data-arming='true'],
+  .temp-line[data-edge='end'] {
+    cursor: ew-resize;
   }
   /* The duration marker's right edge closes the shaded band from the other
      side: a border-right instead of the start edge's background stroke, so the
