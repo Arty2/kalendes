@@ -32,6 +32,8 @@ import {
   clearTempMarkerByTap,
   isTrailingClearClick,
   selection,
+  stepTempMarker,
+  zoom,
 } from './state.svelte';
 import { SCRATCHPAD_FEED_ID, type CalendarFeed, type FindReplaceRule, type ParsedEvent } from './types';
 import type { DecodedLocalFeed } from './types';
@@ -580,6 +582,45 @@ describe('temporary day marker', () => {
 
   it('starts empty', () => {
     expect(markerRange()).toBe(null);
+  });
+
+  describe('stepTempMarker', () => {
+    const may5 = Date.UTC(2026, 4, 5);
+    const day = 86_400_000;
+    let savedZoom = zoom.value;
+    beforeEach(() => { savedZoom = zoom.value; zoom.value = 'quarter'; });
+    afterEach(() => { zoom.value = savedZoom; });
+
+    it('moves a day by default', () => {
+      setTempMarkerDay(may5);
+      stepTempMarker(1);
+      expect(ui.tempMarkerMs).toBe(may5 + day);
+      stepTempMarker(-1, 'day');
+      expect(ui.tempMarkerMs).toBe(may5);
+    });
+
+    it('jumps to the zoom unit boundary in unit mode', () => {
+      setTempMarkerDay(may5);
+      stepTempMarker(1, 'unit');
+      expect(ui.tempMarkerMs).toBe(Date.UTC(2026, 5, 1));
+      stepTempMarker(-1, 'unit');
+      expect(ui.tempMarkerMs).toBe(may1);
+    });
+
+    it('extends and shrinks a duration in extend mode', () => {
+      setTempMarkerDay(may5);
+      stepTempMarker(1, 'extend');
+      stepTempMarker(1, 'extend');
+      expect(markerRange()).toEqual({ startMs: may5, endMs: may5 + 2 * day, days: 3 });
+      stepTempMarker(-1, 'extend');
+      expect(markerRange()).toEqual({ startMs: may5, endMs: may5 + day, days: 2 });
+    });
+
+    it('reaches back a day from a single-day marker', () => {
+      setTempMarkerDay(may5);
+      stepTempMarker(-1, 'extend');
+      expect(markerRange()).toEqual({ startMs: may5 - day, endMs: may5, days: 2 });
+    });
   });
 
   it('reports a single day as a one-day span', () => {

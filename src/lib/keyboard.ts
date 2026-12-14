@@ -227,3 +227,9 @@ export function handleShortcut(e: KeyboardEvent, s: Shortcuts): boolean {
   }
   return false;
 }
+
+// Which marker step an arrow key press asks for: Ctrl/⌘ the zoom's unit, Shift a
+// duration pulled out a day at a time, neither a day.
+export function stepMode(e: KeyboardEvent): 'day' | 'unit' | 'extend' {
+  return e.ctrlKey || e.metaKey ? 'unit' : e.shiftKey ? 'extend' : 'day';
+}

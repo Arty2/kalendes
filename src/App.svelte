@@ -50,6 +50,7 @@
     goToToday,
     lightRowInk,
     stepTempMarker,
+    type MarkerStep,
   } from './lib/state.svelte';
   import { getMatches, getJumpDateMs } from './lib/search-state.svelte';
   import { online } from './lib/online.svelte';
@@ -71,7 +72,7 @@
     type UrlState,
     tagHistoryEntry,
   } from './lib/url';
-  import { handleShortcut, isInField, type NudgeDir } from './lib/keyboard';
+  import { handleShortcut, isInField, stepMode, type NudgeDir } from './lib/keyboard';
   import { KIOSK_IDLE_MS, clearKioskHome, readKioskHome, saveKioskHome, watchIdle } from './lib/kiosk-idle';
   import { dragMembers, nudgeChange } from './lib/event-drag';
   import { tap, loading, shakeRoll } from './lib/haptics';
@@ -647,15 +648,15 @@
     return timelineEventsFor(feed.id);
   });
 
-  function moveEvent(dir: -1 | 1): boolean | void {
+  function moveEvent(dir: -1 | 1, mode: MarkerStep = 'day'): boolean | void {
     // While the modal is open it owns the arrow keys (prev/next paging), so the
     // timeline focus declines and lets EventModal's handler take over.
     if (ui.modalEvent) return false;
     const list = focusedFeedEvents;
-    // No event focused: the arrows step the day marker by the zoom's unit.
+    // No event focused: the arrows step the day marker (a day; Ctrl/⌘ the zoom's unit; Shift extends a duration).
     if (list[focus.eventIndex] == null) {
       if (overlayOpen()) return false;
-      stepTempMarker(dir);
+      stepTempMarker(dir, mode);
       return;
     }
     const next = Math.max(0, Math.min(list.length - 1, focus.eventIndex + dir));
@@ -996,8 +997,8 @@
         onSearch: toggleSearch,
         onFind: findInSearch,
         onSettings: toggleSettings,
-        onPrevEvent: () => moveEvent(-1),
-        onNextEvent: () => moveEvent(1),
+        onPrevEvent: (e) => moveEvent(-1, stepMode(e)),
+        onNextEvent: (e) => moveEvent(1, stepMode(e)),
         onPrevRow: () => moveRow(-1),
         onNextRow: () => moveRow(1),
         onEscape: escapeKey,

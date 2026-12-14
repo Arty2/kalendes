@@ -633,8 +633,8 @@ Adding or changing a config / feed / rule field touches the same places every ti
   drill (`cal:drill` → Timeline: marker on the band's first day, zoom anchored there) swaps
   the view under the pointer, so the rest of that tap is swallowed by `tap-swallow.ts` —
   module-level, since TimeHeader is what 1W unmounts. Timeline's empty-space click skips the
-  header for the same reason. Bare ←/→ with no event focused call `stepTempMarker`
-  (`MARKER_STEP` per zoom, `stepToBoundary`). The toolbar's today ↔ marker toggle, a row's
+  header for the same reason. With no event focused ←/→ call `stepTempMarker` (a day; Ctrl/⌘: the zoom's unit,
+  `MARKER_STEP`, `stepToBoundary`; Shift: pulls a duration out a day at a time). The toolbar's today ↔ marker toggle, a row's
   prev/next arrows and the keyboard's ←/→ (events, or the marker: `cal:scroll-to-date` with
   `jumpIfFar`) scroll smoothly only to a destination already on screen, else jump
   (`pxInView` in `layout.ts`, `offsetInView` in 1W). The swallow ends at the tap's click

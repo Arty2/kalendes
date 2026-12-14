@@ -127,7 +127,7 @@ export const HEADER_TIERS: Record<Zoom, Tier[]> = {
   '2-year': ['year', 'quarter', 'month'],
 };
 
-// The unit the bare ←/→ keys step the day marker by, per zoom: a day in 1W, a
+// The unit Ctrl/⌘+←/→ step the day marker by, per zoom: a day in 1W, a
 // week in 1M, a month in 3M/6M, a quarter in 1Y/2Y.
 export const MARKER_STEP: Record<Zoom, Granularity> = {
   week: 'day',

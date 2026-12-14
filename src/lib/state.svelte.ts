@@ -1084,16 +1084,35 @@ export function clearTempMarker(): void {
 // through here, and the tap-to-place handlers skip that one trailing click.
 const TRAILING_CLICK_MS = 500;
 let markerClearedByTapAt = 0;
-// The bare ←/→ keys with no event focused: place the marker on the previous /
-// next boundary of the zoom's unit (MARKER_STEP), from the marker or today, and
-// bring it into view. A duration collapses to its new start day.
-export function stepTempMarker(dir: -1 | 1): void {
-  const from = ui.tempMarkerMs ?? today.value.getTime();
-  const ms = stepToBoundary(from, MARKER_STEP[zoom.value], dir, config.weekStart);
-  setTempMarkerDay(ms);
+// ←/→ with no event focused. 'day' moves the marker a day; 'unit' (Ctrl/⌘) places
+// it on the previous / next boundary of the zoom's unit (MARKER_STEP), from the
+// marker or today — a duration collapses to its new start day; 'extend' (Shift)
+// pulls a duration out a day at a time, like dragging its end edge: → grows the
+// end, ← shrinks it, and ← from a single day reaches back a day. Each brings the
+// edge it moved into view.
+export type MarkerStep = 'day' | 'unit' | 'extend';
+export function stepTempMarker(dir: -1 | 1, mode: MarkerStep = 'day'): void {
+  let scrollTo: number;
+  if (mode === 'extend') {
+    const r = markerRange() ?? { startMs: today.value.getTime(), endMs: today.value.getTime(), days: 1 };
+    if (dir > 0) {
+      scrollTo = r.endMs + MS_PER_DAY;
+      setTempMarkerRange(r.startMs, scrollTo);
+    } else if (r.days > 1) {
+      scrollTo = r.endMs - MS_PER_DAY;
+      setTempMarkerRange(r.startMs, scrollTo);
+    } else {
+      scrollTo = r.startMs - MS_PER_DAY;
+      setTempMarkerRange(scrollTo, r.endMs);
+    }
+  } else {
+    const from = ui.tempMarkerMs ?? today.value.getTime();
+    scrollTo = stepToBoundary(from, mode === 'unit' ? MARKER_STEP[zoom.value] : 'day', dir, config.weekStart);
+    setTempMarkerDay(scrollTo);
+  }
   ui.markerFocus = 'marker';
   window.dispatchEvent(
-    new CustomEvent('cal:scroll-to-date', { detail: { date: new Date(ms), utcDay: true, jumpIfFar: true } }),
+    new CustomEvent('cal:scroll-to-date', { detail: { date: new Date(scrollTo), utcDay: true, jumpIfFar: true } }),
   );
 }
 

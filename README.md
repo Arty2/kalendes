@@ -97,7 +97,7 @@ The status bar along the bottom (or the left edge, per the Tray setting) doubles
 | <kbd>.</kbd> | Switch to the 1W week view |
 | <kbd>0</kbd> | Jump to today |
 | <kbd>Shift</kbd> <kbd>Space</kbd> | Cycle the shared day marker — today ↔ the marker you've set |
-| <kbd>←</kbd> <kbd>→</kbd> | Move the focus ring to the previous/next event in the lane; in 1W, to the adjacent day. With no event focused, move the day marker back/forward to the start of the previous/next day (1W), week (1M), month (3M, 6M) or quarter (1Y, 2Y). With the event card open, page prev/next — stepping through the days of a multi-day span first |
+| <kbd>←</kbd> <kbd>→</kbd> | Move the focus ring to the previous/next event in the lane; in 1W, to the adjacent day. With no event focused, move the day marker back/forward a day; with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>, to the start of the previous/next week (1M), month (3M, 6M) or quarter (1Y, 2Y); with <kbd>Shift</kbd>, stretch it into a duration a day at a time. With the event card open, page prev/next — stepping through the days of a multi-day span first |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Jump to the adjacent calendar lane, landing on the nearest-in-time event; in 1W, move within the day. With the event card open, go straight to the previous/next event |
 | <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> | Move the focused [local event](#rescheduling-local-events) a day earlier/later |
 | <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | In 1W, move the focused local event 15 minutes earlier/later |

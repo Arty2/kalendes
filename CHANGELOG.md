@@ -7,11 +7,11 @@ Features only — not fixes, not why, not how; that is the README's.
 Easter eggs and hidden gestures stay hidden: not listed here. Three lines
 to a release, six at the very most. Plain text and `code` spans only.
 
-## 0.57.28 — 2026-11-23
+## 0.57.30 — 2026-12-14
 
+- The marker's arrow keys move a day, `Ctrl` steps by the zoom's unit, `Shift` pulls out a duration.
 - An event's web address shows on its card when its description lacks it.
-- Grouped by venue or locale, a venue written without its locale joins the band that names it.
-- A title like `Concert @ Hall (Athens)` gives an event with no location its place.
+- A title like `Concert @ Hall (Athens)` gives an event with no location its place, and venues group by locale.
 - Rules can match events shorter or longer than some days, weeks or months; events over six weeks show `Thin`, on top of any other style.
 - A new calendar's name fills in from its feed while you add it; clear a name to get it back.
 - Large calendars load several times faster.
