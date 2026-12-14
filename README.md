@@ -102,7 +102,7 @@ The status bar along the bottom (or the left edge, per the Tray setting) doubles
 | <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> | Move the focused [local event](#rescheduling-local-events) a day earlier/later |
 | <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | In 1W, move the focused local event 15 minutes earlier/later |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd> | Undo the last move or resize of a local event |
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>J</kbd> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>B</kbd>) | Open/close the events tray (VS Code's panel and sidebar keys) |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>B</kbd> | Open/close the events tray (VS Code's sidebar key) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>A</kbd> | With the tray open, select its events alone — times and combined rows' members included — to copy, or to ask your browser's assistant about (in Edge, right-click → Ask Copilot, or open Copilot with it selected). A marked period's title comes first |
 | <kbd>Space</kbd> | Toggle the 1W week view and back; double-tap to jump to today |
 | <kbd>Enter</kbd> | Open the focused event. Dialogs hand focus to their primary action — COPY on the event card, Save in the event editor — so <kbd>Enter</kbd> triggers that |
@@ -113,7 +113,7 @@ The status bar along the bottom (or the left edge, per the Tray setting) doubles
 | <kbd>Esc</kbd> | Close the topmost layer — dialog, event card, settings, search — then clear the selection, then the focused event |
 | <kbd>Esc</kbd> <kbd>Esc</kbd> | With nothing left to close, a quick double press clears the day marker |
 
-Bare-key shortcuts stay out of the way while typing in a text field; <kbd>Ctrl</kbd>/<kbd>⌘</kbd> combos and <kbd>Esc</kbd> work everywhere, except <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd>, <kbd>A</kbd>, <kbd>J</kbd> and <kbd>B</kbd>, which a text field keeps for itself.
+Bare-key shortcuts stay out of the way while typing in a text field; <kbd>Ctrl</kbd>/<kbd>⌘</kbd> combos and <kbd>Esc</kbd> work everywhere, except <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd>, <kbd>A</kbd> and <kbd>B</kbd>, which a text field keeps for itself.
 
 ## Settings
 

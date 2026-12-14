@@ -36,8 +36,8 @@ export type Shortcuts = {
   // Ctrl/⌘+A: select the open tray's text only (what an assistant reading the
   // selection, such as Copilot's "Ask Copilot", then works from).
   onSelectAll?: ShortcutHandler;
-  // Ctrl/⌘+J (VS Code's panel) or Ctrl/⌘+B (its sidebar): open / close the tray,
-  // whichever side it docks on.
+  // Ctrl/⌘+B (VS Code's sidebar): open / close the tray, whichever side it docks
+  // on. Not Ctrl/⌘+J: the browser keeps it (Downloads).
   onToggleTray?: ShortcutHandler;
 };
 
@@ -77,7 +77,7 @@ export const KEYBOARD_SHORTCUTS: { chords: string[][]; label: string }[] = [
   { chords: [['Ctrl/⌘', 's']], label: 'Save the open edit form (calendar / event / rule)' },
   { chords: [['#'], ['Del']], label: 'Delete the focused event (local calendars only)' },
   { chords: [['Ctrl/⌘', 'z']], label: 'Undo the last move or resize of a local event' },
-  { chords: [['Ctrl/⌘', 'j'], ['Ctrl/⌘', 'b']], label: 'Open / close the events tray' },
+  { chords: [['Ctrl/⌘', 'b']], label: 'Open / close the events tray' },
   { chords: [['Ctrl/⌘', 'a']], label: 'Select the open events tray (to copy, or to ask an assistant about)' },
   { chords: [['c']], label: 'New event' },
   { chords: [['/'], ['Ctrl/⌘', '/'], ['Ctrl/⌘', 'f']], label: 'Search' },
@@ -141,10 +141,7 @@ export function handleShortcut(e: KeyboardEvent, s: Shortcuts): boolean {
     }
     return false;
   }
-  if (
-    mod && !e.shiftKey && !e.altKey &&
-    (e.key.toLowerCase() === 'j' || e.code === 'KeyJ' || e.key.toLowerCase() === 'b' || e.code === 'KeyB')
-  ) {
+  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'b' || e.code === 'KeyB')) {
     if (s.onToggleTray && s.onToggleTray(e) !== false) {
       e.preventDefault();
       return true;

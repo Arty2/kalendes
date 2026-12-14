@@ -51,14 +51,17 @@ describe('handleShortcut', () => {
     expect(refused.defaultPrevented).toBe(false);
   });
 
-  it('Ctrl/⌘+J and Ctrl/⌘+B trigger onToggleTray, not with Shift or in a field', () => {
+  it('Ctrl/⌘+B triggers onToggleTray, not Ctrl/⌘+J, not with Shift or in a field', () => {
     const onToggleTray = vi.fn();
-    handleShortcut(key('j', { ctrlKey: true }), { onToggleTray });
+    handleShortcut(key('b', { ctrlKey: true }), { onToggleTray });
     handleShortcut(key('b', { metaKey: true }), { onToggleTray });
-    handleShortcut(key('ξ', { ctrlKey: true, code: 'KeyJ' }), { onToggleTray });
+    handleShortcut(key('β', { ctrlKey: true, code: 'KeyB' }), { onToggleTray });
     expect(onToggleTray).toHaveBeenCalledTimes(3);
-    handleShortcut(key('j', { ctrlKey: true, shiftKey: true }), { onToggleTray });
-    handleShortcut(key('j'), { onToggleTray });
+    const browsers = key('j', { ctrlKey: true });
+    handleShortcut(browsers, { onToggleTray });
+    expect(browsers.defaultPrevented).toBe(false);
+    handleShortcut(key('b', { ctrlKey: true, shiftKey: true }), { onToggleTray });
+    handleShortcut(key('b'), { onToggleTray });
     const inField = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true });
     Object.defineProperty(inField, 'target', { value: document.createElement('textarea') });
     handleShortcut(inField, { onToggleTray });
