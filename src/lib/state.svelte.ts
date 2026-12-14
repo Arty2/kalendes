@@ -1084,12 +1084,12 @@ export function clearTempMarker(): void {
 // through here, and the tap-to-place handlers skip that one trailing click.
 const TRAILING_CLICK_MS = 500;
 let markerClearedByTapAt = 0;
-// The bare ←/→ keys with no event focused: place the marker on the previous /
-// next boundary of the zoom's unit (MARKER_STEP), from the marker or today, and
-// bring it into view. A duration collapses to its new start day.
-export function stepTempMarker(dir: -1 | 1): void {
+// ←/→ with no event focused: move the marker a day; with `byUnit` (Shift) place
+// it on the previous / next boundary of the zoom's unit (MARKER_STEP), from the
+// marker or today, and bring it into view. A duration collapses to its new start day.
+export function stepTempMarker(dir: -1 | 1, byUnit = false): void {
   const from = ui.tempMarkerMs ?? today.value.getTime();
-  const ms = stepToBoundary(from, MARKER_STEP[zoom.value], dir, config.weekStart);
+  const ms = stepToBoundary(from, byUnit ? MARKER_STEP[zoom.value] : 'day', dir, config.weekStart);
   setTempMarkerDay(ms);
   ui.markerFocus = 'marker';
   window.dispatchEvent(

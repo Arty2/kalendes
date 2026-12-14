@@ -647,7 +647,7 @@
     return timelineEventsFor(feed.id);
   });
 
-  function moveEvent(dir: -1 | 1): boolean | void {
+  function moveEvent(dir: -1 | 1, byUnit = false): boolean | void {
     // While the modal is open it owns the arrow keys (prev/next paging), so the
     // timeline focus declines and lets EventModal's handler take over.
     if (ui.modalEvent) return false;
@@ -655,7 +655,7 @@
     // No event focused: the arrows step the day marker by the zoom's unit.
     if (list[focus.eventIndex] == null) {
       if (overlayOpen()) return false;
-      stepTempMarker(dir);
+      stepTempMarker(dir, byUnit);
       return;
     }
     const next = Math.max(0, Math.min(list.length - 1, focus.eventIndex + dir));
@@ -996,8 +996,8 @@
         onSearch: toggleSearch,
         onFind: findInSearch,
         onSettings: toggleSettings,
-        onPrevEvent: () => moveEvent(-1),
-        onNextEvent: () => moveEvent(1),
+        onPrevEvent: (e) => moveEvent(-1, e.shiftKey),
+        onNextEvent: (e) => moveEvent(1, e.shiftKey),
         onPrevRow: () => moveRow(-1),
         onNextRow: () => moveRow(1),
         onEscape: escapeKey,

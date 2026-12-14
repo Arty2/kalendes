@@ -1701,9 +1701,9 @@
       switch (e.key) {
         case 'ArrowUp': moveWithinDay(-1); break;
         case 'ArrowDown': moveWithinDay(1); break;
-        // With no event focused, ←/→ step the day marker a day instead.
-        case 'ArrowLeft': if (locateFocus()) moveDay(-1); else stepTempMarker(-1); break;
-        case 'ArrowRight': if (locateFocus()) moveDay(1); else stepTempMarker(1); break;
+        // With no event focused, ←/→ step the day marker a day.
+        case 'ArrowLeft': if (locateFocus()) moveDay(-1); else stepTempMarker(-1, e.shiftKey); break;
+        case 'ArrowRight': if (locateFocus()) moveDay(1); else stepTempMarker(1, e.shiftKey); break;
         case 'Enter': handled = openFocused(); break;
         case 'Delete':
         case 'Backspace':
