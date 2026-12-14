@@ -1093,9 +1093,21 @@
       if (!scrollEl) return;
       // jumpIfFar: keyboard steps (prev/next event, the marker's ←/→) glide only
       // to a place already on screen, like the toolbar toggle and row arrows.
-      const detail = (e as CustomEvent<{ date: Date; jumpIfFar?: boolean }>).detail;
+      const detail = (e as CustomEvent<{ date: Date; jumpIfFar?: boolean; reveal?: boolean }>).detail;
       if (!detail) return;
       const px = dateToPx(detail.date, rangeStart, pxPerDay);
+      // reveal (Shift+←/→ stretching the marker): leave the view where it is
+      // while the moved day shows; past the right edge, scroll just far enough
+      // to show it whole, so the start keeps its place as long as it can.
+      if (detail.reveal) {
+        const { scrollLeft, clientWidth } = scrollEl;
+        if (px >= scrollLeft && px + pxPerDay <= scrollLeft + clientWidth) return;
+        if (px + pxPerDay > scrollLeft + clientWidth) {
+          const left = px + pxPerDay - clientWidth;
+          scrollEl.scrollTo({ left, behavior: left - scrollLeft < clientWidth ? smoothBehavior() : 'auto' });
+          return;
+        }
+      }
       scrollToAnchor(px, !detail.jumpIfFar || pxInView(px, scrollEl.scrollLeft, scrollEl.clientWidth));
     };
     window.addEventListener('cal:scroll-to-date', handler as EventListener);
