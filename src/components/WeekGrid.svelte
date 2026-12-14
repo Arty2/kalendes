@@ -34,6 +34,7 @@
   import { clock } from '../lib/clock.svelte';
   import { viewport } from '../lib/viewport.svelte';
   import { smoothBehavior } from '../lib/motion';
+  import { stepMode } from '../lib/keyboard';
   import {
     zonedParts,
     dayLimitMinutes,
@@ -1696,14 +1697,16 @@
         }
         return;
       }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Ctrl/⌘+←/→ with no event focused still steps the marker (by the unit).
+      const markerUnitStep = (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !locateFocus();
+      if (!markerUnitStep && (e.ctrlKey || e.metaKey || e.altKey)) return;
       let handled = true;
       switch (e.key) {
         case 'ArrowUp': moveWithinDay(-1); break;
         case 'ArrowDown': moveWithinDay(1); break;
         // With no event focused, ←/→ step the day marker a day.
-        case 'ArrowLeft': if (locateFocus()) moveDay(-1); else stepTempMarker(-1, e.shiftKey); break;
-        case 'ArrowRight': if (locateFocus()) moveDay(1); else stepTempMarker(1, e.shiftKey); break;
+        case 'ArrowLeft': if (locateFocus()) moveDay(-1); else stepTempMarker(-1, stepMode(e)); break;
+        case 'ArrowRight': if (locateFocus()) moveDay(1); else stepTempMarker(1, stepMode(e)); break;
         case 'Enter': handled = openFocused(); break;
         case 'Delete':
         case 'Backspace':
