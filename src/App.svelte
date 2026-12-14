@@ -653,7 +653,7 @@
     // timeline focus declines and lets EventModal's handler take over.
     if (ui.modalEvent) return false;
     const list = focusedFeedEvents;
-    // No event focused: the arrows step the day marker by the zoom's unit.
+    // No event focused: the arrows step the day marker (a day; Ctrl/⌘ the zoom's unit; Shift extends a duration).
     if (list[focus.eventIndex] == null) {
       if (overlayOpen()) return false;
       stepTempMarker(dir, mode);
