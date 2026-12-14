@@ -291,7 +291,13 @@ handler's once-per-frame `scrollTopPx` / `scrollLeftPx`). The all-day cap (`capA
   section moved out of `SettingsPanel` takes its CSS along rather than making the panel's
   form styles `:global`. The events **tray** in `StatusBar.svelte` *is* the
   agenda/list view (selected events as structured rows / TSV table, move/copy/delete
-  across lanes, download) — don't add a separate list view. Singleton overlays
+  across lanes, download) — don't add a separate list view. Keyboard reach into it goes through
+  `src/lib/tray-control.ts` (StatusBar registers, App's shortcuts ask): Ctrl/⌘+J or +B
+  toggles it (VS Code's panel / sidebar keys; Obsidian has no default), and Ctrl/⌘+A over
+  the open tray selects its text alone — the one way to point a browser assistant (Edge's
+  "Ask Copilot" on a selection) at part of a page, as sites can't steer what it reads.
+  While that selection stands (`selectingAll`, ended by `selectionchange`) rows turn
+  selectable, combined rows open and timed rows show their times, so the text is whole. Singleton overlays
   (`EventModal`, `EventHoverCard`) are mounted once in `App.svelte` and driven by
   `ui.*` state, not per-pill. **Code-split:** settings, the dialogs (event, add-event,
   share-import, kiosk PIN, shortcuts, what's new) and `WeekGrid` load through `Lazy.svelte` +

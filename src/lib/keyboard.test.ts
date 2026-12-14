@@ -34,6 +34,37 @@ describe('handleShortcut', () => {
     expect(onEnter).not.toHaveBeenCalled();
   });
 
+  it('Ctrl/⌘+A triggers onSelectAll, but not in a field, and a refusal keeps the browser\'s', () => {
+    const onSelectAll = vi.fn();
+    const ev = key('a', { ctrlKey: true });
+    expect(handleShortcut(ev, { onSelectAll })).toBe(true);
+    expect(ev.defaultPrevented).toBe(true);
+    handleShortcut(key('α', { metaKey: true, code: 'KeyA' }), { onSelectAll });
+    expect(onSelectAll).toHaveBeenCalledTimes(2);
+    const input = document.createElement('input');
+    const inField = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, cancelable: true });
+    Object.defineProperty(inField, 'target', { value: input });
+    handleShortcut(inField, { onSelectAll });
+    expect(onSelectAll).toHaveBeenCalledTimes(2);
+    const refused = key('a', { ctrlKey: true });
+    expect(handleShortcut(refused, { onSelectAll: () => false })).toBe(false);
+    expect(refused.defaultPrevented).toBe(false);
+  });
+
+  it('Ctrl/⌘+J and Ctrl/⌘+B trigger onToggleTray, not with Shift or in a field', () => {
+    const onToggleTray = vi.fn();
+    handleShortcut(key('j', { ctrlKey: true }), { onToggleTray });
+    handleShortcut(key('b', { metaKey: true }), { onToggleTray });
+    handleShortcut(key('ξ', { ctrlKey: true, code: 'KeyJ' }), { onToggleTray });
+    expect(onToggleTray).toHaveBeenCalledTimes(3);
+    handleShortcut(key('j', { ctrlKey: true, shiftKey: true }), { onToggleTray });
+    handleShortcut(key('j'), { onToggleTray });
+    const inField = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true });
+    Object.defineProperty(inField, 'target', { value: document.createElement('textarea') });
+    handleShortcut(inField, { onToggleTray });
+    expect(onToggleTray).toHaveBeenCalledTimes(3);
+  });
+
   it('Ctrl/⌘+Z triggers onUndo, on a Latin or a Greek layout, but not in a field', () => {
     const onUndo = vi.fn();
     handleShortcut(key('z', { ctrlKey: true }), { onUndo });

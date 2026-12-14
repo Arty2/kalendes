@@ -7,6 +7,12 @@ Features only — not fixes, not why, not how; that is the README's.
 Easter eggs and hidden gestures stay hidden: not listed here. Three lines
 to a release, six at the very most. Plain text and `code` spans only.
 
+## 0.58.0 — 2026-12-14
+
+- `Ctrl+A` selects the open events tray alone, times included: copy it, or ask your browser's assistant about it.
+- `Ctrl+J` or `Ctrl+B` opens and closes the events tray.
+- Pressing `Esc` twice clears the day marker.
+
 ## 0.57.30 — 2026-12-14
 
 - The marker's arrow keys move a day, `Ctrl` steps by the zoom's unit, `Shift` pulls out a duration.

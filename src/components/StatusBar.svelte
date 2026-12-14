@@ -17,7 +17,8 @@
   import CopyIconButton from './CopyIconButton.svelte';
   import { trayExpand, trayCollapse } from '../lib/haptics';
   import type { DisplayEvent, FeedCategory, Grouping, ParsedEvent } from '../lib/types';
-  import { untrack } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
+  import { registerTrayControls, selectionWithin } from '../lib/tray-control';
   import { pickStatusEvent, formatTimeLeft, type StatusEvent } from '../lib/next-event';
 
   // The collapsed tray height tracks the header's rendered height — it now carries
@@ -879,6 +880,49 @@
     openGroups = next;
   }
 
+  // Ctrl/⌘+A over the open tray (tray-select.ts): its text alone is selected,
+  // for a copy or a browser assistant reading the selection. While that
+  // selection stands the text is whole: combined rows list their members and
+  // each timed row shows its times, which the first column otherwise leaves out.
+  let trayEl: HTMLElement | undefined = $state();
+  let selectingAll = $state(false);
+  const trayInert = $derived(leftMode ? !sidePanelShown : !fullyExpanded);
+  $effect(() =>
+    registerTrayControls({
+      select: () => {
+        if (trayInert || !eventGroups || !trayEl) return false;
+        flushSync(() => { selectingAll = true; });
+        const target = trayEl.querySelector('.raw-block, .tray-scroll');
+        const sel = window.getSelection();
+        if (!target || !sel) {
+          selectingAll = false;
+          return false;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        return true;
+      },
+      toggle: () => {
+        if (isKiosk()) return false;
+        toggleExpand();
+        return true;
+      },
+    }),
+  );
+  $effect(() => {
+    if (!selectingAll) return;
+    const onChange = (): void => {
+      if (!selectionWithin(window.getSelection(), trayEl)) selectingAll = false;
+    };
+    document.addEventListener('selectionchange', onChange);
+    return () => document.removeEventListener('selectionchange', onChange);
+  });
+  $effect(() => {
+    if (trayInert || !eventGroups) selectingAll = false;
+  });
+
   function openEvent(ef: EventWithFeed): void {
     ui.modalEvent = ef.event;
     window.dispatchEvent(
@@ -1087,13 +1131,13 @@
       {#if g.items.length === 1}
         {@const ef = g.items[0]!}
         <button type="button" class="event-row" onclick={() => openEvent(ef)}>
-          <span class="event-time">{dateLabel(ef.event)}</span>
+          <span class="event-time">{dateLabel(ef.event)}{#if selectingAll && !ef.event.allDay}{' '}{eventTimeLabel(ef.event)}{/if}</span>
           <span class="event-title">{titleGlyphs(ef.event.displayTitle)}</span>
           {#if locationOf(ef)}<span class="event-loc">{locationOf(ef)}</span>{/if}
         </button>
       {:else}
         {@const id = section + '|' + g.key}
-        {@const open = openGroups.has(id)}
+        {@const open = openGroups.has(id) || selectingAll}
         {@const title = g.label}
         {@const where = groupLocation(g.items)}
         <button type="button" class="event-row event-group" aria-expanded={open} onclick={() => toggleGroup(id)}>
@@ -1287,9 +1331,11 @@
       class="events-tray"
       class:side-left={leftMode}
       role="region"
-      aria-label="Upcoming events"
+      aria-label={eventGroups?.spanTitle ? `Events, ${eventGroups.spanTitle}` : 'Upcoming events'}
       data-open={sidePanelShown ? 'true' : null}
-      inert={leftMode ? !sidePanelShown : !fullyExpanded}
+      data-selecting={selectingAll ? 'true' : null}
+      bind:this={trayEl}
+      inert={trayInert}
       style={leftMode ? `top: 0; bottom: ${closedHeight}px` : undefined}
       onpointerdown={onTrayPointerDown}
       onpointermove={onTrayPointerMove}
@@ -1299,6 +1345,9 @@
       {#if eventGroups}
       {#if rawMode}
         <div class="raw-block">
+          {#if eventGroups.spanTitle}
+            <h2 class="span-title" data-mono>{eventGroups.spanTitle}</h2>
+          {/if}
           <table class="raw-table">
             <thead>
               <tr>{#each RAW_COLUMNS as col, c (col)}<th><span class="raw-cell" style:max-width={RAW_COLUMN_MAX_CH[c] ? `${RAW_COLUMN_MAX_CH[c]}ch` : null}>{col}</span></th>{/each}</tr>
@@ -1925,6 +1974,12 @@
     color: inherit;
     text-align: left;
     cursor: pointer;
+  }
+  /* Rows are buttons, unselectable like every button — but a select-all of
+     the tray (Ctrl/⌘+A) takes their text too. */
+  .events-tray[data-selecting] .event-row {
+    user-select: text;
+    -webkit-user-select: text;
   }
   .event-row:focus,
   .event-row:focus-visible {
