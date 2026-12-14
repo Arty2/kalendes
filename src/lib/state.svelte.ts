@@ -1089,7 +1089,8 @@ let markerClearedByTapAt = 0;
 // marker or today — a duration collapses to its new start day; 'extend' (Shift)
 // pulls a duration out a day at a time, like dragging its end edge: → grows the
 // end, ← shrinks it, and ← from a single day reaches back a day. Each brings the
-// edge it moved into view.
+// edge it moved into view — a duration's edge only once it leaves the screen
+// (`reveal`), so the start stays put while the end grows within view.
 export type MarkerStep = 'day' | 'unit' | 'extend';
 export function stepTempMarker(dir: -1 | 1, mode: MarkerStep = 'day'): void {
   let scrollTo: number;
@@ -1112,7 +1113,9 @@ export function stepTempMarker(dir: -1 | 1, mode: MarkerStep = 'day'): void {
   }
   ui.markerFocus = 'marker';
   window.dispatchEvent(
-    new CustomEvent('cal:scroll-to-date', { detail: { date: new Date(scrollTo), utcDay: true, jumpIfFar: true } }),
+    new CustomEvent('cal:scroll-to-date', {
+      detail: { date: new Date(scrollTo), utcDay: true, jumpIfFar: true, reveal: mode === 'extend' },
+    }),
   );
 }
 

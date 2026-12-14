@@ -893,9 +893,24 @@
     // all-day event), not an instant — reading it in the top zone would land a
     // day early west of UTC.
     const onScrollTo = (e: Event): void => {
-      const detail = (e as CustomEvent<{ date: Date; utcDay?: boolean; jumpIfFar?: boolean }>).detail;
+      const detail = (e as CustomEvent<{ date: Date; utcDay?: boolean; jumpIfFar?: boolean; reveal?: boolean }>).detail;
       if (!detail?.date) return;
       const off = detail.utcDay ? utcDayIndexOf(detail.date) : dayIndexOf(detail.date);
+      // reveal: as on the timeline — stay while the day shows whole, past the
+      // right edge scroll just far enough to show it.
+      if (detail.reveal && scrollBody) {
+        const col = off - startOffset;
+        const view = scrollBody.clientWidth - gutterW;
+        const left = col * dayW;
+        if (col >= 0 && col < RENDERED_DAYS) {
+          if (left >= scrollBody.scrollLeft && left + dayW <= scrollBody.scrollLeft + view) return;
+          if (left + dayW > scrollBody.scrollLeft + view) {
+            const to = left + dayW - view;
+            scrollBody.scrollTo({ left: to, behavior: to - scrollBody.scrollLeft < view ? smoothBehavior() : 'auto' });
+            return;
+          }
+        }
+      }
       jumpToOffset(off, !detail.jumpIfFar || offsetInView(off));
     };
     window.addEventListener('cal:scroll-to-date', onScrollTo);
