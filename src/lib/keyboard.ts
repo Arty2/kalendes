@@ -33,6 +33,12 @@ export type Shortcuts = {
   onNudge?: (dir: NudgeDir, e: KeyboardEvent) => boolean | void;
   // Ctrl/⌘+Z: undo the last reschedule (drag, resize or nudge).
   onUndo?: ShortcutHandler;
+  // Ctrl/⌘+A: select the open tray's text only (what an assistant reading the
+  // selection, such as Copilot's "Ask Copilot", then works from).
+  onSelectAll?: ShortcutHandler;
+  // Ctrl/⌘+B (VS Code's sidebar): open / close the tray, whichever side it docks
+  // on. Not Ctrl/⌘+J: the browser keeps it (Downloads).
+  onToggleTray?: ShortcutHandler;
 };
 
 export type NudgeDir = 'left' | 'right' | 'up' | 'down';
@@ -71,12 +77,15 @@ export const KEYBOARD_SHORTCUTS: { chords: string[][]; label: string }[] = [
   { chords: [['Ctrl/⌘', 's']], label: 'Save the open edit form (calendar / event / rule)' },
   { chords: [['#'], ['Del']], label: 'Delete the focused event (local calendars only)' },
   { chords: [['Ctrl/⌘', 'z']], label: 'Undo the last move or resize of a local event' },
+  { chords: [['Ctrl/⌘', 'b']], label: 'Open / close the events tray' },
+  { chords: [['Ctrl/⌘', 'a']], label: 'Select the open events tray (to copy, or to ask an assistant about)' },
   { chords: [['c']], label: 'New event' },
   { chords: [['/'], ['Ctrl/⌘', '/'], ['Ctrl/⌘', 'f']], label: 'Search' },
   { chords: [['s'], ['Ctrl/⌘', ',']], label: 'Open / close settings' },
   { chords: [['r']], label: 'Refresh feeds' },
   { chords: [['?']], label: 'Keyboard shortcuts (this list)' },
   { chords: [['Esc']], label: 'Close the topmost layer, then clear the selection, then the focused event' },
+  { chords: [['Esc', 'Esc']], label: 'Double-tap with nothing left to close: clear the day marker' },
 ];
 
 export function isInField(target: EventTarget | null): boolean {
@@ -120,6 +129,20 @@ export function handleShortcut(e: KeyboardEvent, s: Shortcuts): boolean {
   // e.code too: a Greek (or any non-Latin) layout reports e.key as 'ζ'.
   if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
     if (s.onUndo && s.onUndo(e) !== false) {
+      e.preventDefault();
+      return true;
+    }
+    return false;
+  }
+  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'a' || e.code === 'KeyA')) {
+    if (s.onSelectAll && s.onSelectAll(e) !== false) {
+      e.preventDefault();
+      return true;
+    }
+    return false;
+  }
+  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'b' || e.code === 'KeyB')) {
+    if (s.onToggleTray && s.onToggleTray(e) !== false) {
       e.preventDefault();
       return true;
     }

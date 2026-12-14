@@ -73,6 +73,7 @@
     tagHistoryEntry,
   } from './lib/url';
   import { handleShortcut, isInField, stepMode, type NudgeDir } from './lib/keyboard';
+  import { selectTray, toggleTray } from './lib/tray-control';
   import { KIOSK_IDLE_MS, clearKioskHome, readKioskHome, saveKioskHome, watchIdle } from './lib/kiosk-idle';
   import { dragMembers, nudgeChange } from './lib/event-drag';
   import { tap, loading, shakeRoll } from './lib/haptics';
@@ -771,7 +772,16 @@
     ui.settingsOpen = !ui.settingsOpen;
   }
 
+  // Esc Esc: a second Esc within ESC_DBL_MS of one that had nothing left to
+  // close (it only dropped the focus) clears the day marker. A first Esc that
+  // closed something doesn't count, so tapping Esc twice to back out of two
+  // layers never takes the marker with them.
+  const ESC_DBL_MS = 400;
+  let idleEscAt = -Infinity;
   function escapeKey(): void {
+    const now = performance.now();
+    const second = now - idleEscAt < ESC_DBL_MS;
+    idleEscAt = -Infinity;
     if (ui.shortcutsOpen) {
       ui.shortcutsOpen = false;
     } else if (ui.whatsNewOpen) {
@@ -801,6 +811,8 @@
       focus.eventIndex = -1;
       const active = document.activeElement;
       if (active instanceof HTMLElement && active !== document.body && !isInField(active)) active.blur();
+      if (second && ui.tempMarkerMs != null) clearTempMarker();
+      else idleEscAt = now;
     }
   }
 
@@ -1012,6 +1024,14 @@
         onRefresh: refreshFeeds,
         onDelete: deleteFocusedEvent,
         onNudge: nudgeFocusedEvent,
+        onSelectAll: () => {
+          if (anyDialogOpen() || ui.settingsOpen || ui.shortcutsOpen) return false;
+          return selectTray();
+        },
+        onToggleTray: () => {
+          if (anyDialogOpen() || ui.settingsOpen || ui.shortcutsOpen) return false;
+          return toggleTray();
+        },
         onUndo: () => {
           // Not while selecting: the selection's actions hold the tray handle,
           // so the undo bar couldn't say what was undone.
