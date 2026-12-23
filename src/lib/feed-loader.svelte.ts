@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import { config, events, ui } from './state.svelte';
 import { fetchAndParseFeed, FeedCancelled } from './ics';
 import { MAX_FEED_NAME, saveEventsCache } from './storage';
+import { isValidTimezone } from './recurrence';
 import { guessTimezoneFromName } from './tz-guess';
 import { calNameFromIcs } from './scratchpad';
 import { isUntitledName } from './feed-form';
@@ -220,8 +221,10 @@ async function refreshFeed(feed: CalendarFeed, range: FeedRange): Promise<void> 
     events.rawTextByFeed[feed.id] = outcome.text;
     if (outcome.validators) events.validators[feed.id] = outcome.validators;
     else delete events.validators[feed.id];
-    const fromFeed = parsed.timezone && parsed.timezone !== 'UTC' ? parsed.timezone : null;
-    const detectedTz = fromFeed ?? guessTimezoneFromName(feed.name) ?? parsed.timezone;
+    // A zone Intl doesn't know (Outlook's Windows names) is no zone.
+    const named = isValidTimezone(parsed.timezone) ? parsed.timezone : null;
+    const fromFeed = named !== 'UTC' ? named : null;
+    const detectedTz = fromFeed ?? guessTimezoneFromName(feed.name) ?? named;
     if (detectedTz) events.tzByFeed[feed.id] = detectedTz;
     else delete events.tzByFeed[feed.id];
     events.lastSuccessAt[feed.id] = Date.now();

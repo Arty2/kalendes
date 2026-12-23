@@ -32,3 +32,18 @@ describe('guessTimezoneFromName', () => {
     expect(guessTimezoneFromName('PARIS Office')).toBe('Europe/Paris');
   });
 });
+
+describe('names inside other words', () => {
+  it('reads a place only from the start of a word, a short one only whole', () => {
+    expect(guessTimezoneFromName('Jerusalem office')).toBe('Asia/Jerusalem');
+    for (const n of ['Duke basketball', 'Ukulele club', 'Romeo and Juliet', 'Parish council']) {
+      expect(guessTimezoneFromName(n)).toBeNull();
+    }
+  });
+  it('still reads the adjectives', () => {
+    expect(guessTimezoneFromName('Korean holidays')).toBe('Asia/Seoul');
+    expect(guessTimezoneFromName('Egyptian holidays')).toBe('Africa/Cairo');
+    expect(guessTimezoneFromName('Ελληνικές αργίες')).toBe('Europe/Athens');
+    expect(guessTimezoneFromName('LA (work)')).toBe('America/Los_Angeles');
+  });
+});

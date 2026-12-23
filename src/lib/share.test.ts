@@ -905,3 +905,23 @@ describe('decideShareImport', () => {
     expect(decideShareImport(link, { ...device, fresh: true, canCheckPins: false })).toEqual({ action: 'auto', sign: false });
   });
 });
+
+describe('local events in a damaged or odd link', () => {
+  it('keeps a cancelled event cancelled', async () => {
+    const lane = localLane({}, [scratchEvent({ cancelled: true }), scratchEvent({ uid: 'scratch:2' })]);
+    const d = await decodeShareState(await encodeShareState(configWith({ feeds: [lane.feed] }), undefined, [lane]));
+    expect(d!.localFeeds[0]!.events.map((e) => e.cancelled === true)).toEqual([true, false]);
+  });
+  it('drops an event with no real date, and dates skipped that are none', async () => {
+    const ok = { t: 'ok', s: 29_000_000, e: 60, a: 0, r: 'FREQ=DAILY', x: [1440, 1e300] };
+    const d = await decodeShareState(await compressedPayload({ f: [], r: [], lf: [{ n: 'L', ev: [ok, { t: 'far', s: 1e300, e: 1, a: 0 }] }] }));
+    const evs = d!.localFeeds[0]!.events;
+    expect(evs.map((e) => e.title)).toEqual(['ok']);
+    expect(evs[0]!.exdates).toHaveLength(1);
+  });
+  it('reads a repeated rule once', async () => {
+    const r = { i: 'same', f: 'x', s: 'bold' };
+    const d = await decodeShareState(await compressedPayload({ f: [], r: [r, r] }));
+    expect(d!.rules).toHaveLength(1);
+  });
+});

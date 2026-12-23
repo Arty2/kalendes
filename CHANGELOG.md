@@ -7,7 +7,7 @@ Features only — not fixes, not why, not how; that is the README's.
 Easter eggs and hidden gestures stay hidden: not listed here. Three lines
 to a release, six at the very most. Plain text and `code` spans only.
 
-## 0.58.2 — 2026-12-14
+## 0.58.3 — 2026-12-23
 
 - `Ctrl+A` selects the open events tray alone, times included: copy it, or ask your browser's assistant about it.
 - `Ctrl+B` opens and closes the events tray.

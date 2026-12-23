@@ -1127,6 +1127,9 @@
   $effect(() => {
     if (typeof window === 'undefined') return;
     function fire(): void {
+      // A locked kiosk returns to its own home (above), and a sign nobody can
+      // touch keeps what its link set.
+      if (isKiosk() || viewport.noPointer) return;
       clearTempMarker();
       search.open = false;
       search.query = '';

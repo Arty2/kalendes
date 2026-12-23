@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest';
-import { handleShortcut } from './keyboard';
+import { handleShortcut, isLetter } from './keyboard';
 
 function key(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key, cancelable: true, ...init });
@@ -346,5 +346,13 @@ describe('Ctrl/⌘+F', () => {
     handleShortcut(key('f', { ctrlKey: true, shiftKey: true }), { onFind });
     handleShortcut(key('f', { ctrlKey: true, altKey: true }), { onFind });
     expect(onFind).not.toHaveBeenCalled();
+  });
+});
+
+describe('isLetter', () => {
+  it('goes by the letter typed on a Latin layout, by position on any other', () => {
+    expect(isLetter(key('z', { code: 'KeyY' }), 'z')).toBe(true); // QWERTZ
+    expect(isLetter(key('y', { code: 'KeyZ' }), 'z')).toBe(false);
+    expect(isLetter(key('ζ', { code: 'KeyZ' }), 'z')).toBe(true); // Greek
   });
 });

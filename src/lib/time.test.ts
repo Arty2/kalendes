@@ -10,6 +10,7 @@ import {
   startOfYear,
   HEADER_TIERS,
   intersectDaySpan,
+  endedBy,
 } from './time';
 
 describe('isoWeekNumber', () => {
@@ -198,5 +199,18 @@ describe('drillZoom', () => {
     expect(drillZoom('year', 'quarter')).toBeNull();
     expect(drillZoom('2-year', 'year')).toBeNull();
     expect(drillZoom('quarter', 'quarter-year')).toBeNull();
+  });
+});
+
+describe('endedBy', () => {
+  const day = Date.UTC(2026, 11, 23);
+  const span = (from: number, to: number) => ({ start: new Date(day + from), end: new Date(day + to) });
+  it('counts an event ending exactly then as over (yesterday, all day)', () => {
+    expect(endedBy(span(-86_400_000, 0), day)).toBe(true);
+    expect(endedBy(span(-86_400_000, 1), day)).toBe(false);
+    expect(endedBy(span(0, 86_400_000), day)).toBe(false);
+  });
+  it('keeps one of no length sitting right on it', () => {
+    expect(endedBy(span(0, 0), day)).toBe(false);
   });
 });

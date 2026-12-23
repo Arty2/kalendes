@@ -17,7 +17,7 @@
   import Icon from './Icon.svelte';
   import { categoryIcon } from '../lib/icons';
   import { titleGlyphs } from '../lib/event-display';
-  import { formatTime, formatRange } from '../lib/format';
+  import { formatTime, formatRange, zonedDateProxy } from '../lib/format';
   import { createLongPress } from '../lib/haptics';
   import {
     createPointerDrag,
@@ -139,7 +139,12 @@
   // Double-click copies the event's details to the clipboard, mirroring
   // EventPill.copyContent so the gesture reads the same across views.
   const dateLabel = $derived(
-    formatRange(event.start, event.end, config.dateFormat, config.locale),
+    formatRange(
+      event.allDay ? event.start : zonedDateProxy(event.start, tz),
+      event.allDay ? event.end : zonedDateProxy(event.end, tz),
+      config.dateFormat,
+      config.locale,
+    ),
   );
   function copyContent(): void {
     if (isKiosk()) return;

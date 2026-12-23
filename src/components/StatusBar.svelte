@@ -18,6 +18,7 @@
   import { trayExpand, trayCollapse } from '../lib/haptics';
   import type { DisplayEvent, FeedCategory, Grouping, ParsedEvent } from '../lib/types';
   import { flushSync, untrack } from 'svelte';
+  import { isLetter } from '../lib/keyboard';
   import { registerTrayControls, selectionWithin } from '../lib/tray-control';
   import { pickStatusEvent, formatTimeLeft, type StatusEvent } from '../lib/next-event';
 
@@ -198,7 +199,7 @@
     const onKey = (e: KeyboardEvent): void => {
       if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) return;
+      if (mod && isLetter(e, 'z')) return;
       if (e.altKey && e.key.startsWith('Arrow')) return;
       dismissUndoBar();
     };
@@ -1076,9 +1077,10 @@
     return out;
   });
 
-  // TSV text — derived so it updates reactively and can be copied.
+  // TSV text — derived so it updates reactively and can be copied. A tab or line
+  // break inside a title or place would split its row: a space instead.
   const tsvText = $derived(
-    [RAW_COLUMNS.join('\t'), ...rawRows.map((r) => r.join('\t'))].join('\n'),
+    [RAW_COLUMNS.join('\t'), ...rawRows.map((r) => r.map((c) => c.replace(/[\t\r\n]+/g, ' ')).join('\t'))].join('\n'),
   );
 
   async function copyContent(): Promise<void> {

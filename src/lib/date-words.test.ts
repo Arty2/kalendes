@@ -108,3 +108,20 @@ describe('matchDuration', () => {
     expect(d('for ana')).toBeNull();
   });
 });
+
+describe('words that are not dates, and 12-hour ranges', () => {
+  it('does not read an object\'s own property names as dates', () => {
+    for (const w of ['constructor', 'tostring', 'valueof', '__proto__']) expect(date(w)).toBeNull();
+  });
+  const range = (t: string) => {
+    const m = matchTime(t.split(' '), 0);
+    return m && [m.start.h, m.end?.h];
+  };
+  it('ends an unmarked end hour after its start, the same day where it can', () => {
+    expect(range('9am-5')).toEqual([9, 17]);
+    expect(range('10am-2')).toEqual([10, 14]);
+    expect(range('1pm-3')).toEqual([13, 15]);
+    expect(range('10pm-2')).toEqual([22, 2]);
+    expect(range('11pm-12')).toEqual([23, 0]);
+  });
+});

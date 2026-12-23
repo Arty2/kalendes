@@ -736,3 +736,10 @@ describe('textHasUrl', () => {
     expect(textHasUrl(`(see ${url})`, url)).toBe(true);
   });
 });
+
+describe('titleKey of titles with no letters', () => {
+  it('keeps two emoji titles apart', () => {
+    expect(titleKey('🎂')).not.toBe(titleKey('🎄'));
+    expect(titleKey(' 🎂 ')).toBe(titleKey('🎂'));
+  });
+});

@@ -20,6 +20,13 @@ export function startOfYear(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
 }
 
+// Whether an event is over by `ms` (the start of today, say). Ends are
+// exclusive, so one ending exactly then — yesterday's all-day event at today's
+// midnight — is over; one of no length sitting right on it isn't.
+export function endedBy(e: { start: Date; end: Date }, ms: number): boolean {
+  return e.end.getTime() <= ms && e.start.getTime() < ms;
+}
+
 export function addDays(d: Date, n: number): Date {
   return new Date(d.getTime() + n * MS_PER_DAY);
 }

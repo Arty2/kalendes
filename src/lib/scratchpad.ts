@@ -257,10 +257,7 @@ export function calNameFromIcs(text: string): string | null {
   const m = unfolded.match(/^X-WR-CALNAME(?:;[^:\r\n]*)?:(.+)$/im);
   if (!m) return null;
   const name = m[1]
-    .replace(/\\n/gi, ' ')
-    .replace(/\\,/g, ',')
-    .replace(/\\;/g, ';')
-    .replace(/\\\\/g, '\\')
+    .replace(/\\([n,;\\])/gi, (_, c: string) => (c === 'n' || c === 'N' ? ' ' : c))
     .trim();
   return name || null;
 }
@@ -296,16 +293,22 @@ function icsZonedDateTime(d: Date, tz: string): string {
   );
 }
 
-// Fold content lines to 75 octets per RFC 5545 (approximated on string length).
+// Fold content lines to 75 octets per RFC 5545, never inside a character: an
+// emoji cut in half would not survive the file's UTF-8.
 function foldIcsLine(line: string): string {
-  if (line.length <= 75) return line;
-  const out: string[] = [line.slice(0, 75)];
-  let i = 75;
-  while (i < line.length) {
-    out.push(' ' + line.slice(i, i + 74));
-    i += 74;
+  let out = '';
+  let octets = 0;
+  for (const ch of line) {
+    const cp = ch.codePointAt(0)!;
+    const n = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    if (octets + n > 75) {
+      out += '\r\n ';
+      octets = 1;
+    }
+    out += ch;
+    octets += n;
   }
-  return out.join('\r\n');
+  return out;
 }
 
 // RFC 5545 wants a VTIMEZONE for every TZID a file uses. Built from the
@@ -450,7 +453,7 @@ export function eventsToIcs(events: ParsedEvent[], calName?: string): string {
     if (ev.title) lines.push('SUMMARY:' + escapeIcsText(ev.title));
     if (ev.description) lines.push('DESCRIPTION:' + escapeIcsText(ev.description));
     if (ev.location) lines.push('LOCATION:' + escapeIcsText(ev.location));
-    if (ev.url) lines.push('URL:' + escapeIcsText(ev.url));
+    if (ev.url) lines.push('URL:' + ev.url.replace(/[\r\n]+/g, '')); // a URI, not TEXT: no escapes
     if (ev.cancelled) lines.push('STATUS:CANCELLED');
     lines.push('END:VEVENT');
   }

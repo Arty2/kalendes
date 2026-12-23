@@ -194,3 +194,12 @@ describe('closeShareImport', () => {
     expect(ui.shareImport).toBeNull();
   });
 });
+
+describe('replace with repeated calendar ids', () => {
+  it('gives each its own id', () => {
+    const two = [feed(1), { ...feed(2), id: 'shared-1' }];
+    applyShareImport(link({ feeds: two }), 'replace');
+    expect(feedNames()).toEqual(expect.arrayContaining(['Shared 1', 'Shared 2']));
+    expect(new Set(config.feeds.map((f) => f.id)).size).toBe(config.feeds.length);
+  });
+});

@@ -98,3 +98,11 @@ describe('overlapsDays', () => {
     expect(overlapsDays(ev(), Date.UTC(2026, 9, 5), Date.UTC(2026, 9, 11))).toBe(false);
   });
 });
+
+describe('quoted operators', () => {
+  it('reads a wholly quoted one as words, a quoted value as the operator\'s', () => {
+    expect(parse('"in: me"')).toMatchObject({ phrases: ['in: me'], calendars: [] });
+    expect(queryFilter(parse('in:"Team calendar"'), () => 'Team calendar')(ev())).toBe(true);
+    expect(queryFilter(parse('in:"Team calendar"'), () => 'Other')(ev())).toBe(false);
+  });
+});

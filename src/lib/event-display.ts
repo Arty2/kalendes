@@ -261,7 +261,8 @@ export function dedupeDisplayEvents(events: DisplayEvent[]): DisplayEvent[] {
 /**
  * What two titles must share to count as "the same" event when combining:
  * case, accents, punctuation and spacing are ignored, so "Art Athina",
- * "ART ATHINA" and "Art-Athina:" match, while different words don't.
+ * "ART ATHINA" and "Art-Athina:" match, while different words don't. A title with
+ * no letter or digit ("🎉") is its own key.
  */
 export function titleKey(title: string): string {
   return title
@@ -269,7 +270,7 @@ export function titleKey(title: string): string {
     .replace(/\p{M}+/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+    .trim() || title.trim();
 }
 
 /**

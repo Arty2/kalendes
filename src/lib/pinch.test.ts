@@ -99,3 +99,19 @@ describe('pinchZoom tracking', () => {
     expect(onPinchStart).not.toHaveBeenCalled();
   });
 });
+
+describe('a third finger lifted', () => {
+  it('measures the two left from where they are', () => {
+    const node = document.body.appendChild(document.createElement('div'));
+    const onZoomIn = vi.fn();
+    const onZoomOut = vi.fn();
+    pinchZoom(node, { onZoomIn, onZoomOut });
+    node.dispatchEvent(pe(1, 100, 100, 'pointerdown'));
+    node.dispatchEvent(pe(2, 200, 100, 'pointerdown'));
+    node.dispatchEvent(pe(3, 500, 100, 'pointerdown'));
+    window.dispatchEvent(pe(2, 200, 100, 'pointerup')); // left: 1 and 3, 400 apart
+    window.dispatchEvent(pe(3, 505, 100, 'pointermove'));
+    expect(onZoomIn).not.toHaveBeenCalled();
+    expect(onZoomOut).not.toHaveBeenCalled();
+  });
+});

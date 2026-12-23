@@ -95,10 +95,11 @@ type SharedRule = {
 // descriptionSnippet and uid are dropped (recomputed / regenerated on decode).
 // A repeating event adds r = its RRULE, z = the zone it repeats in, and
 // x = its skipped occurrences as minute offsets from its start.
+// k = cancelled (STATUS:CANCELLED); an app that doesn't know it shows it as live.
 type SharedLocalEvent = {
   t: string; s: number; e: number; a: 0 | 1;
   d?: string; l?: string; w?: string; c?: FeedCategory;
-  r?: string; z?: string; x?: number[];
+  r?: string; z?: string; x?: number[]; k?: 1;
   // Legacy travel tag; decoded back into `c`.
   tr?: 'international' | 'local';
 };
@@ -347,6 +348,7 @@ export async function encodeShareState(
             ...(ev.rrule && ev.exdates?.length
               ? { x: ev.exdates.map((d) => Math.round(d.getTime() / 60000) - startMin) }
               : {}),
+            ...(ev.cancelled ? { k: 1 as const } : {}),
           };
         });
       })(),
@@ -473,6 +475,8 @@ export async function decodeShareState(
         typeof r.p === 'string' && (MATCH_POSITIONS as string[]).includes(r.p) && r.p !== 'any'
           ? (r.p as MatchPosition)
           : undefined;
+      // Rules are listed by id: a repeated one is the same rule again.
+      if (rules.some((x) => x.id === r.i)) return;
       rules.push({
         id: r.i,
         find: r.f,
@@ -519,6 +523,9 @@ export async function decodeShareState(
         prevStartMin = startMin;
         const start = new Date(startMin * 60000);
         const end = new Date((startMin + ev.e) * 60000);
+        // Out of the calendar's range (a damaged link): such an event can be
+        // neither drawn nor saved, and would take its whole lane down with it.
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return;
         const rrule = typeof ev.r === 'string' && parseRRule(ev.r) ? ev.r : undefined;
         const built = makeScratchpadEvent({
           title: ev.t,
@@ -532,9 +539,13 @@ export async function decodeShareState(
           ...(rrule && isValidTimezone(ev.z) ? { tzid: ev.z } : {}),
         });
         if (rrule && Array.isArray(ev.x)) {
-          const ex = ev.x.filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
-          if (ex.length) built.exdates = ex.map((n) => new Date((startMin + n) * 60000));
+          const ex = ev.x
+            .filter((n): n is number => typeof n === 'number')
+            .map((n) => new Date((startMin + n) * 60000))
+            .filter((d) => !Number.isNaN(d.getTime()));
+          if (ex.length) built.exdates = ex;
         }
+        if (ev.k === 1) built.cancelled = true;
         // makeScratchpadEvent has no url field; restore it so links round-trip —
         // but only if it carries a safe scheme, so a crafted link can't smuggle a
         // `javascript:`/`data:` URL into a stored event's URL.

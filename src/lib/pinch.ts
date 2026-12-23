@@ -83,6 +83,8 @@ export function pinchZoom(
   function onPointerUp(e: PointerEvent): void {
     if (!pointers.delete(e.pointerId)) return;
     if (pointers.size < 2) stepper.stop();
+    // Down from three fingers: the two left are a new pair, a new distance apart.
+    else if (pointers.size === 2) stepper.start(dist());
     if (pointers.size > 0) return;
     track(false);
     if (pinching) {

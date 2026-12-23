@@ -275,3 +275,20 @@ describe('calNameFromIcs', () => {
     expect(calNameFromIcs(cal('PRODID:x'))).toBeNull();
   });
 });
+
+describe('iCal text', () => {
+  const lane = (over: object) => ({ ...makeScratchpadEvent({ title: 'x', start: new Date('2026-03-15T09:00:00Z'), end: new Date('2026-03-15T10:00:00Z'), allDay: false }), ...over });
+  it('writes a URL as it is, not escaped as text', () => {
+    const ics = eventsToIcs([lane({ url: 'https://example.com/a,b;c' })], 'L');
+    expect(ics).toContain('URL:https://example.com/a,b;c\r\n');
+  });
+  it('folds at 75 octets without splitting a character', () => {
+    const title = '😀ά'.repeat(60);
+    const ics = eventsToIcs([lane({ title })], 'L');
+    for (const line of ics.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(ics.replace(/\r\n /g, '')).toContain('SUMMARY:' + title);
+  });
+  it('unescapes a calendar name in one pass', () => {
+    expect(calNameFromIcs('BEGIN:VCALENDAR\r\nX-WR-CALNAME:a\\\\new\\, b\r\nBEGIN:VEVENT')).toBe('a\\new, b');
+  });
+});

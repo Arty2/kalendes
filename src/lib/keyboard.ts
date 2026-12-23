@@ -95,6 +95,14 @@ export function isInField(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
+// Whether a press is `letter`. A Greek (or any non-Latin) layout reports e.key
+// as its own letter ('ζ'), so there the key's position (e.code) counts; a Latin
+// one says what it typed, and its positions differ (QWERTZ, AZERTY, Dvorak).
+export function isLetter(e: KeyboardEvent, letter: string): boolean {
+  if (e.key.toLowerCase() === letter) return true;
+  return e.code === 'Key' + letter.toUpperCase() && !/^[\x20-\x7e]$/.test(e.key);
+}
+
 export function handleShortcut(e: KeyboardEvent, s: Shortcuts): boolean {
   const inField = isInField(e.target);
   if (e.key === 'Escape') {
@@ -111,7 +119,7 @@ export function handleShortcut(e: KeyboardEvent, s: Shortcuts): boolean {
       return true;
     }
   }
-  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'f' || e.code === 'KeyF')) {
+  if (mod && !e.shiftKey && !e.altKey && isLetter(e, 'f')) {
     if (s.onFind && s.onFind(e) !== false) {
       e.preventDefault();
       return true;
@@ -126,22 +134,21 @@ export function handleShortcut(e: KeyboardEvent, s: Shortcuts): boolean {
   }
   if (inField) return false;
   // Ctrl/⌘+Z only once out of a field, where the browser's own text undo wins.
-  // e.code too: a Greek (or any non-Latin) layout reports e.key as 'ζ'.
-  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
+  if (mod && !e.shiftKey && !e.altKey && isLetter(e, 'z')) {
     if (s.onUndo && s.onUndo(e) !== false) {
       e.preventDefault();
       return true;
     }
     return false;
   }
-  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'a' || e.code === 'KeyA')) {
+  if (mod && !e.shiftKey && !e.altKey && isLetter(e, 'a')) {
     if (s.onSelectAll && s.onSelectAll(e) !== false) {
       e.preventDefault();
       return true;
     }
     return false;
   }
-  if (mod && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === 'b' || e.code === 'KeyB')) {
+  if (mod && !e.shiftKey && !e.altKey && isLetter(e, 'b')) {
     if (s.onToggleTray && s.onToggleTray(e) !== false) {
       e.preventDefault();
       return true;

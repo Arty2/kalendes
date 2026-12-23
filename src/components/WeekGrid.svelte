@@ -64,7 +64,7 @@
     nearestDayWithEvents as nearestDayWithEventsIn,
     type TimedBlock,
   } from '../lib/week-layout';
-  import { MS_PER_DAY, formatTier, isoWeekNumber } from '../lib/time';
+  import { endedBy, MS_PER_DAY, formatTier, isoWeekNumber } from '../lib/time';
   import { createDayHold, HOLD_SLOP_PX } from '../lib/marker-hold';
   import { tap, createLongPress } from '../lib/haptics';
   import {
@@ -1897,7 +1897,7 @@
             mode="bar"
             isMatch={matchUids.has(r.ev.uid)}
             isCurrent={currentMatchUid === r.ev.uid}
-            isPast={r.ev.end.getTime() < nowMs}
+            isPast={endedBy(r.ev, primaryTodayMs)}
             clip={r.cutEnd || allDayClipped(r)}
             cutStart={r.cutStart}
             cutEnd={r.cutEnd}
