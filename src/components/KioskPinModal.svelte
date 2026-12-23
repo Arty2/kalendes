@@ -145,7 +145,13 @@
     if (swipeStartY == null || dismissing) return;
     const dy = swipeStartY - e.clientY;
     swipeStartY = null;
-    if (dy > 80) dismissing = true;
+    if (dy > 80) startDismiss();
+  }
+  // Closed by the transform's transitionend; Chrome may not send one under
+  // reduced motion (see EventModal), so the timer makes sure.
+  function startDismiss(): void {
+    dismissing = true;
+    setTimeout(() => { if (dismissing) cancel(); }, 200);
   }
   function onDialogPointerCancel(): void {
     swipeStartY = null;

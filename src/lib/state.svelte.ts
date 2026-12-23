@@ -39,7 +39,7 @@ import {
 } from './scratchpad';
 import { MARKER_STEP, MS_PER_DAY, stepToBoundary } from './time';
 import { rescheduled, type DragChange } from './event-drag';
-import { expandLaneEvents, moveExdates, occurrenceUid, splitOccurrenceUid } from './recurrence';
+import { expandLaneEvents, isValidTimezone, moveExdates, occurrenceUid, splitOccurrenceUid } from './recurrence';
 import { pushUndo, popUndo, clearUndo, noteUndone, noteUndoStale, invalidateUndoFor, type UndoEntry } from './undo.svelte';
 import { describeReschedule } from './undo-label';
 
@@ -523,6 +523,12 @@ function newLaneId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
+// The order that puts a new calendar last. Not the count: deleting a calendar
+// leaves a gap, and a new one would land in the middle or on top of the list.
+export function nextFeedOrder(): number {
+  return config.feeds.reduce((m, f) => Math.max(m, f.order), -1) + 1;
+}
+
 // Create a new local lane (behaving like the Draft) from imported .ics events,
 // or from a shared local feed (which carries its own category/timezone).
 export function createImportedLane(
@@ -540,7 +546,7 @@ export function createImportedLane(
 ): CalendarFeed {
   const id = newLaneId();
   const feedId = 'scratchpad:' + id;
-  const order = config.feeds.reduce((m, f) => Math.max(m, f.order), -1) + 1;
+  const order = nextFeedOrder();
   const feed: CalendarFeed = {
     id: feedId,
     source: { kind: 'scratchpad', id },
@@ -1473,6 +1479,9 @@ export function focusEventByUid(uid: string): void {
 
 export function effectiveFeedTz(feedId: string): string | null {
   const feed = config.feeds.find((f) => f.id === feedId);
-  if (feed?.timezone && feed.timezone.length > 0) return feed.timezone;
-  return events.tzByFeed[feedId] ?? null;
+  // Only zones Intl knows: a feed may name one it doesn't (Outlook's "GTB
+  // Standard Time"), which no time could be read on.
+  if (isValidTimezone(feed?.timezone)) return feed.timezone;
+  const own = events.tzByFeed[feedId];
+  return isValidTimezone(own) ? own : null;
 }

@@ -95,6 +95,7 @@ function veventLines(ev: ParsedEvent, dtstamp: string): string[] {
   if (ev.description) lines.push('DESCRIPTION:' + escapeIcsText(ev.description));
   if (ev.location) lines.push('LOCATION:' + escapeIcsText(ev.location));
   if (ev.url) lines.push('URL:' + ev.url);
+  if (ev.cancelled) lines.push('STATUS:CANCELLED');
   if (ev.category) lines.push('X-CALENDARI-CATEGORY:' + ev.category);
   lines.push('END:VEVENT');
   return lines;

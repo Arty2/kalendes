@@ -498,11 +498,13 @@ function migrate(parsed: Record<string, unknown>): AppConfig {
         : base.trayFilter.categories;
       // 'events', 'observances', 'operations' and 'guests' were each added to the tray filter
       // after the original default — backfill them for existing users who had a
-      // saved filter, so those events don't silently vanish from the tray.
-      if (raw?.categories && !cats.includes('events')) cats = [...cats, 'events'];
-      if (raw?.categories && !cats.includes('observances')) cats = [...cats, 'observances'];
-      if (raw?.categories && !cats.includes('guests')) cats = [...cats, 'guests'];
-      if (raw?.categories && !cats.includes('operations')) cats = [...cats, 'operations'];
+      // saved filter, so those events don't silently vanish from the tray. Only
+      // in a config from before `seenDefaultRules`, which came after them all: in
+      // one saved since, a missing type is one the user turned off.
+      if (raw?.categories && ('travel' in raw || !Array.isArray(parsed.seenDefaultRules))) {
+        const added: FeedCategory[] = ['events', 'observances', 'guests', 'operations'];
+        cats = [...cats, ...added.filter((c) => !cats.includes(c))];
+      }
       // Travel was folded back into the type filter. A pre-merge config carried a
       // separate `travel` array — map its selections onto the two travel types so
       // previously-shown travel events stay visible (and a deselected travel filter

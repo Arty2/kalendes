@@ -1257,6 +1257,8 @@
   let panMoved = false;
 
   function panPointerDown(e: PointerEvent): void {
+    // A pan the browser cut short sends no click: don't eat this press's.
+    panMoved = false;
     if (e.pointerType === 'touch') return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (!scrollEl) return;

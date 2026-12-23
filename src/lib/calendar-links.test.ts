@@ -143,3 +143,10 @@ describe('calendar-links', () => {
     expect(ics).not.toContain('X-CALENDARI-CATEGORY');
   });
 });
+
+describe('a cancelled event', () => {
+  it('is written as cancelled', () => {
+    expect(buildIcs({ ...timed, cancelled: true })).toContain('STATUS:CANCELLED');
+    expect(buildIcs(timed)).not.toContain('STATUS:');
+  });
+});

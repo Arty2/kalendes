@@ -14,6 +14,8 @@
   import { eventDays, formatDaySpan, pillHolds, formatEventDateInfo, formatEventOwnZone, filterRulePreview, linkifyText, safeHref, textHasUrl, titleGlyphs } from '../lib/event-display';
   import { fetchFeedText } from '../lib/ics';
   import { categoryIcon } from '../lib/icons';
+  import { endedBy } from '../lib/time';
+  import { createDismissPress } from '../lib/dialog-press';
   import { buildIcs } from '../lib/calendar-links';
   import { isInField } from '../lib/keyboard';
   import { isLocalFeedId, type DisplayEvent, type FindReplaceRule, type StyleVariant } from '../lib/types';
@@ -299,6 +301,8 @@
     if (!source || source.kind === 'scratchpad') return;
     void fetchFeedText(source, { mode: config.feedFetch })
       .then((text) => {
+        // Its URL changed, or it was removed, meanwhile: another feed's text.
+        if (feedForEvent(ev.feedId)?.source !== source) return;
         events.rawTextByFeed[ev.feedId] = text;
       })
       .catch(() => {});
@@ -428,7 +432,9 @@
   // keyboard already cover navigation there).
   const SWIPE_NAV_PX = 60;
 
+  const press = createDismissPress();
   function onDialogPointerDown(e: PointerEvent): void {
+    press.down(e);
     if (dismissing) return;
     swipeStartY = e.clientY;
     swipeStartX = e.clientX;
@@ -450,7 +456,7 @@
       stepEvent(dx < 0 ? 1 : -1);
       return;
     }
-    if (dyUp > 80) startDismiss();
+    if (dyUp > 80 && press.mayDismiss(e)) startDismiss();
   }
   function onDialogPointerCancel(): void {
     swipeStartY = null;
@@ -471,7 +477,7 @@
   }
 
   function onClick(e: MouseEvent): void {
-    if (e.target === dialog) close();
+    if (press.onBackdrop(e, dialog)) close();
   }
 
   const dateInfo = $derived(
@@ -502,13 +508,9 @@
   const dateState = $derived.by<'past' | 'today' | 'future'>(() => {
     if (!shown) return 'future';
     const startMs = shown.start.getTime();
-    const endMs = shown.end.getTime();
-    const running = startMs <= clock.now && clock.now < endMs;
-    const todayStart = todayStartMs(shown.allDay);
-    const tomorrowStart = tomorrowStartMs(shown.allDay);
-    if (!running && endMs < todayStart) return 'past';
-    if (running || (startMs < tomorrowStart && endMs >= todayStart)) return 'today';
-    return 'future';
+    const running = startMs <= clock.now && clock.now < shown.end.getTime();
+    if (!running && endedBy(shown, todayStartMs(shown.allDay))) return 'past';
+    return running || startMs < tomorrowStartMs(shown.allDay) ? 'today' : 'future';
   });
 
   // A multi-day event (or merged run, measured whole) says where today falls in

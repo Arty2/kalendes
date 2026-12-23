@@ -256,3 +256,13 @@ describe('link entries', () => {
     expect(isLinkEntry()).toBe(false);
   });
 });
+
+describe('junk view values', () => {
+  it('ignores an object\'s own property names', () => {
+    history.replaceState(null, '', '/#z=constructor&df=toString');
+    const s = readUrlState();
+    expect(s.zoom ?? null).toBeNull();
+    expect(s.dateFormat ?? null).toBeNull();
+    history.replaceState(null, '', '/');
+  });
+});

@@ -806,3 +806,14 @@ describe('isDefaultOnlyFeeds', () => {
     expect(isDefaultOnlyFeeds(cfg.feeds)).toBe(false);
   });
 });
+
+describe('tray filter types across a reload', () => {
+  const saved = (over: Record<string, unknown>) => importConfig(JSON.stringify({ ...defaultConfig(), ...over })).trayFilter.categories;
+  it('keeps a type the user turned off turned off', () => {
+    expect(saved({ trayFilter: { categories: ['none', 'holidays'] } })).toEqual(['none', 'holidays']);
+  });
+  it('still adds Operations to a filter saved before it existed, travel already folded in', () => {
+    const cats = ['none', 'events', 'holidays', 'observances', 'announcements', 'guests', 'travel-local', 'travel-international'];
+    expect(saved({ trayFilter: { categories: cats }, seenDefaultRules: undefined })).toContain('operations');
+  });
+});

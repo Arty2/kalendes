@@ -34,6 +34,8 @@ import {
   selection,
   stepTempMarker,
   zoom,
+  nextFeedOrder,
+  effectiveFeedTz,
 } from './state.svelte';
 import { SCRATCHPAD_FEED_ID, type CalendarFeed, type FindReplaceRule, type ParsedEvent } from './types';
 import type { DecodedLocalFeed } from './types';
@@ -945,5 +947,24 @@ describe('stepFontSize', () => {
     config.kioskPin = 'p1.4.1.salt.hash';
     stepFontSize(1);
     expect(config.fontSize).toBe(14);
+  });
+});
+
+describe('nextFeedOrder', () => {
+  it('puts a new calendar last after earlier ones were deleted', () => {
+    const base = config.feeds[0]!;
+    config.feeds = [{ ...base, order: 4 }];
+    expect(nextFeedOrder()).toBe(5);
+  });
+});
+
+describe('effectiveFeedTz', () => {
+  it('passes over a zone Intl does not know', () => {
+    const id = config.feeds[0]!.id;
+    events.tzByFeed[id] = 'GTB Standard Time';
+    expect(effectiveFeedTz(id)).toBeNull();
+    events.tzByFeed[id] = 'Europe/Athens';
+    expect(effectiveFeedTz(id)).toBe('Europe/Athens');
+    delete events.tzByFeed[id];
   });
 });

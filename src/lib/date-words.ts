@@ -49,6 +49,11 @@ const MONTHS: Record<string, number> = {
 const UNIT_DAYS: Record<string, number> = { d: 1, day: 1, days: 1, w: 7, wk: 7, week: 7, weeks: 7 };
 const UNIT_MONTHS: Record<string, number> = { m: 1, mo: 1, month: 1, months: 1, y: 12, yr: 12, year: 12, years: 12 };
 
+// Own keys only: `in` would also find Object's ("constructor").
+function lookup(table: Record<string, number>, word: string | undefined): number | null {
+  return word != null && Object.hasOwn(table, word) ? table[word]! : null;
+}
+
 function utc(y: number, m: number, d: number): number | null {
   const ms = Date.UTC(y, m, d);
   const back = new Date(ms);
@@ -113,8 +118,7 @@ export function matchDate(
   if (word === 'tomorrow' || word === 'tmr' || word === 'tmrw') return { ms: todayMs + MS_PER_DAY, length: 1 };
   if (word === 'yesterday') return { ms: todayMs - MS_PER_DAY, length: 1 };
 
-  const weekday = (w: string | undefined): number | null =>
-    w != null && w.replace(/,$/, '') in WEEKDAYS ? WEEKDAYS[w.replace(/,$/, '')]! : null;
+  const weekday = (w: string | undefined): number | null => lookup(WEEKDAYS, w?.replace(/,$/, ''));
   const dow = new Date(todayMs).getUTCDay();
   if (word === 'next' || word === 'this') {
     const wd = weekday(tokens[i + 1]);
@@ -169,8 +173,10 @@ export function matchDate(
   m = /^([+-])(\d{1,3})([a-z]+)$/.exec(word);
   if (m) {
     const n = Number(m[2]) * (m[1] === '-' ? -1 : 1);
-    if (m[3]! in UNIT_DAYS) return { ms: todayMs + n * UNIT_DAYS[m[3]!]! * MS_PER_DAY, length: 1 };
-    if (m[3]! in UNIT_MONTHS) return { ms: addMonthsUtc(todayMs, n * UNIT_MONTHS[m[3]!]!), length: 1 };
+    const days = lookup(UNIT_DAYS, m[3]);
+    if (days != null) return { ms: todayMs + n * days * MS_PER_DAY, length: 1 };
+    const months = lookup(UNIT_MONTHS, m[3]);
+    if (months != null) return { ms: addMonthsUtc(todayMs, n * months), length: 1 };
     return null;
   }
 
@@ -178,34 +184,37 @@ export function matchDate(
   if (word === 'in' && tokens[i + 1] && /^\d{1,3}$/.test(tokens[i + 1]!)) {
     const n = Number(tokens[i + 1]);
     const unit = (tokens[i + 2] ?? '').replace(/,$/, '');
-    if (unit in UNIT_DAYS && unit.length > 1) return { ms: todayMs + n * UNIT_DAYS[unit]! * MS_PER_DAY, length: 3 };
-    if (unit in UNIT_MONTHS && unit.length > 1) return { ms: addMonthsUtc(todayMs, n * UNIT_MONTHS[unit]!), length: 3 };
+    if (unit.length < 2) return null;
+    const days = lookup(UNIT_DAYS, unit);
+    if (days != null) return { ms: todayMs + n * days * MS_PER_DAY, length: 3 };
+    const months = lookup(UNIT_MONTHS, unit);
+    if (months != null) return { ms: addMonthsUtc(todayMs, n * months), length: 3 };
     return null;
   }
 
   // 9 oct (2026) / oct 9th (2026)
   const d1 = dayNumber(word);
   if (d1 != null) {
-    const mon = tokens[i + 1]?.replace(/[.,]$/, '');
-    if (mon != null && mon in MONTHS) {
+    const mon = lookup(MONTHS, tokens[i + 1]?.replace(/[.,]$/, ''));
+    if (mon != null) {
       const y = yearNumber(tokens[i + 2]);
-      const ms = y != null ? utc(y, MONTHS[mon]!, d1) : upcoming(todayMs, MONTHS[mon]!, d1);
+      const ms = y != null ? utc(y, mon, d1) : upcoming(todayMs, mon, d1);
       return ms == null ? null : { ms, length: y != null ? 3 : 2 };
     }
     return null;
   }
-  const monWord = word.replace(/\.$/, '');
-  if (monWord in MONTHS) {
+  const month = lookup(MONTHS, word.replace(/\.$/, ''));
+  if (month != null) {
     const d2 = tokens[i + 1] != null ? dayNumber(tokens[i + 1]!) : null;
     if (d2 != null) {
       const y = yearNumber(tokens[i + 2]);
-      const ms = y != null ? utc(y, MONTHS[monWord]!, d2) : upcoming(todayMs, MONTHS[monWord]!, d2);
+      const ms = y != null ? utc(y, month, d2) : upcoming(todayMs, month, d2);
       return ms == null ? null : { ms, length: y != null ? 3 : 2 };
     }
     if (loose) {
       const y = yearNumber(tokens[i + 1]);
-      if (y != null) return { ms: Date.UTC(y, MONTHS[monWord]!, 1), length: 2 };
-      return { ms: upcoming(todayMs, MONTHS[monWord]!, 1) ?? todayMs, length: 1 };
+      if (y != null) return { ms: Date.UTC(y, month, 1), length: 2 };
+      return { ms: upcoming(todayMs, month, 1) ?? todayMs, length: 1 };
     }
   }
   return null;
@@ -253,7 +262,7 @@ const RANGE_SEP = /^(?:-|–|—|to|till|until)$/;
 // "9:30–11", "1-2pm", "10am - 12pm", "14:00 to 15:30". An unmarked start takes
 // the end's am/pm when that keeps it before the end ("11-1pm" is 11am–1pm).
 // A bare range of small hours reads as afternoon ("6-8" is 18:00–20:00), as
-// does "at 5"; an unmarked end before the start wraps by 12 hours ("9-5").
+// does "at 5"; an unmarked end before the start wraps by 12 hours ("9-5", "9am-5").
 export function matchTime(tokens: readonly string[], i: number): TimeMatch | null {
   let at = i;
   let lead = 0;
@@ -302,10 +311,13 @@ function resolveRange(a: string, b: string): { start: Clock; end: Clock } | null
     const h = startMin <= endMin ? same : raw + (end.meridiem === 'pm' ? 0 : 12);
     return { start: { h, m: start.m }, end: { h: end.h, m: end.m } };
   }
-  // Neither side marked and the end reads earlier than the start: a 12-hour
-  // habit ("9-5" is 9:00–17:00, "11-1" 11:00–13:00), not a range past midnight.
+  // "11pm-12" ends at midnight, not at noon the day after.
+  if (start.meridiem === 'pm' && start.h > 12 && end.meridiem == null && b !== 'noon' && end.h === 12) {
+    return { start: { h: start.h, m: start.m }, end: { h: 0, m: end.m } };
+  }
+  // The end is unmarked and reads earlier than the start: a 12-hour habit
+  // ("9-5" is 9:00–17:00, "10am-2" 10:00–14:00), not a range past midnight.
   if (
-    start.meridiem == null &&
     end.meridiem == null &&
     end.h < 12 &&
     end.h * 60 + end.m <= start.h * 60 + start.m &&

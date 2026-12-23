@@ -478,6 +478,14 @@ Adding or changing a config / feed / rule field touches the same places every ti
   the sources up front (`feed-loader.svelte.test.ts`), for any caller that tracks it.
   Cancelling a feed (`forgetFeedData`) aborts with `FeedCancelled`, which only drops that
   request in the parse worker — a timeout resets the worker, a cancel must not.
+- **"Over" is `endedBy`** (`time.ts`): an end is exclusive, so an event ending exactly at
+  today's midnight (yesterday's all-day event) is past — never compare `end < todayStart` by
+  hand; it dimmed a day late and the card called it TODAY. The lane layout's own test
+  (`end < nowMs`) is looser on purpose: a past event on a lower lane isn't drawn, and
+  yesterday's shouldn't vanish from beside today. 1W's all-day bars judge against the
+  grid's day (`primaryTodayMs`), its timed blocks against now.
+- **Zones are checked where they're read:** a feed may name a zone Intl doesn't know (Outlook's
+  Windows names), and Intl throws on it — `effectiveFeedTz` returns only `isValidTimezone` ones.
 - **Performance:** reuse `Intl` formatters (don't construct per-event), gate the Fuse
   search index behind an active query, and skip the O(n²) `assignLanes()` for collapsed
   feeds. **Never write custom properties or attributes on `:root` in a path that then
@@ -795,6 +803,9 @@ Adding or changing a config / feed / rule field touches the same places every ti
   reduced motion cuts every transition short, `::backdrop` included. Use them rather than new literals; a JS timer that waits out a
   transition says so (the tray's `fullyExpanded`). `--dur-ui` is also declared on
   `::backdrop`, like `--backdrop-dim`.
+- **Dismissing a dialog** by backdrop click or swipe goes through `createDismissPress`
+  (`src/lib/dialog-press.ts`) wherever there is text to select or type: a mouse drag that
+  selects a field's text must not close the dialog, nor its click landing on the backdrop.
 - **Dialog backdrops** share `--backdrop-dim` (`global.css`, also declared on `::backdrop`,
   which doesn't inherit `:root` vars before Chrome 122 / Safari 17.4) and a literal
   `backdrop-filter: blur(2px)`. Write **only** the unprefixed `backdrop-filter`: the build's

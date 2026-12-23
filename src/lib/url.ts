@@ -106,9 +106,9 @@ export function readUrlState(
   const d = pick('df', 'd');
   const t = pick('t', 't');
   return {
-    zoom: z && ZOOM_MAP[z] ? ZOOM_MAP[z] : null,
+    zoom: z && Object.hasOwn(ZOOM_MAP, z) ? ZOOM_MAP[z]! : null,
     locale: loc && LOCALES.includes(loc as Locale) ? (loc as Locale) : null,
-    dateFormat: d && PARAM_TO_FORMAT[d] ? PARAM_TO_FORMAT[d] : null,
+    dateFormat: d && Object.hasOwn(PARAM_TO_FORMAT, d) ? PARAM_TO_FORMAT[d]! : null,
     scheme: t && SCHEMES.includes(t as Scheme) && isShareableMode(t as Scheme) ? (t as Scheme) : null,
   };
 }

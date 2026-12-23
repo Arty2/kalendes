@@ -3,10 +3,10 @@
   import { pillHolds, pillHoldsAny } from '../lib/event-display';
   import EventPill from './EventPill.svelte';
   import RowHeader from './RowHeader.svelte';
-  import { ui, config, focus, selection, toggleSelected, openHoverPreview, closeHoverPreviewSoon, isKiosk, rescheduleLocalEvents, focusEventByUid, mergedVisibleFor, rowInk, lightRowInk } from '../lib/state.svelte';
+  import { ui, config, focus, selection, toggleSelected, openHoverPreview, closeHoverPreviewSoon, cancelHoverPreview, isKiosk, rescheduleLocalEvents, focusEventByUid, mergedVisibleFor, rowInk, lightRowInk } from '../lib/state.svelte';
   import { dateToPx, pxToDate, LANE_HEIGHT, ROW_PADDING_PX, MIN_VISUAL_PILL_PX, type LocationBand } from '../lib/layout';
   import { formatDate, zonedDateProxy } from '../lib/format';
-  import { MS_PER_DAY } from '../lib/time';
+  import { endedBy, MS_PER_DAY } from '../lib/time';
   import { HOLD_SLOP_PX } from '../lib/marker-hold';
   import { tap } from '../lib/haptics';
   import {
@@ -277,7 +277,7 @@
   // instant is current, not past.
   function isPastEvent(e: { start: Date; end: Date; allDay: boolean }): boolean {
     if (e.start.getTime() <= clock.now && clock.now < e.end.getTime()) return false;
-    return e.end.getTime() < (e.allDay ? todayMs : todayTimedMs);
+    return endedBy(e, e.allDay ? todayMs : todayTimedMs);
   }
 
   function dotLabel(ev: DisplayEvent): string {
@@ -289,6 +289,7 @@
   }
 
   function openDot(ev: DisplayEvent): void {
+    cancelHoverPreview();
     if (selection.mode) {
       toggleSelected(ev.uid);
       return;

@@ -23,7 +23,7 @@ const TZ_TOKENS: Array<{ patterns: string[]; tz: string }> = [
   { patterns: ['new york', 'nyc', 'manhattan', 'brooklyn', 'usa', 'america', 'us holidays', 'eastern'], tz: 'America/New_York' },
   { patterns: ['chicago', 'central time'], tz: 'America/Chicago' },
   { patterns: ['denver', 'mountain time'], tz: 'America/Denver' },
-  { patterns: ['los angeles', 'san francisco', 'la ', 'pacific'], tz: 'America/Los_Angeles' },
+  { patterns: ['los angeles', 'san francisco', 'la', 'pacific'], tz: 'America/Los_Angeles' },
   { patterns: ['toronto', 'canada', 'canadian'], tz: 'America/Toronto' },
   { patterns: ['mexico', 'mexican'], tz: 'America/Mexico_City' },
   { patterns: ['são paulo', 'sao paulo', 'brazil', 'brasil'], tz: 'America/Sao_Paulo' },
@@ -43,17 +43,23 @@ const TZ_TOKENS: Array<{ patterns: string[]; tz: string }> = [
   { patterns: ['auckland', 'wellington', 'new zealand'], tz: 'Pacific/Auckland' },
 
   { patterns: ['cape town', 'johannesburg', 'south africa'], tz: 'Africa/Johannesburg' },
-  { patterns: ['cairo', 'egypt'], tz: 'Africa/Cairo' },
+  { patterns: ['cairo', 'egypt', 'egyptian'], tz: 'Africa/Cairo' },
   { patterns: ['lagos', 'nigeria'], tz: 'Africa/Lagos' },
 ];
+
+// A name counts from the start of a word, so "Jerusalem" isn't the USA; a short
+// one only as a whole word ("Duke" and "Ukulele" aren't the UK, "Romeo" isn't Rome).
+const WHOLE_WORD_MAX = 5;
+const TZ_MATCHERS = TZ_TOKENS.map(({ patterns, tz }) => ({
+  tz,
+  re: new RegExp(
+    '(?<!\\p{L})(?:' + patterns.map((p) => (p.length <= WHOLE_WORD_MAX ? p + '(?!\\p{L})' : p)).join('|') + ')',
+    'u',
+  ),
+}));
 
 export function guessTimezoneFromName(name: string): string | null {
   if (!name) return null;
   const haystack = name.toLowerCase();
-  for (const entry of TZ_TOKENS) {
-    for (const needle of entry.patterns) {
-      if (haystack.includes(needle)) return entry.tz;
-    }
-  }
-  return null;
+  return TZ_MATCHERS.find(({ re }) => re.test(haystack))?.tz ?? null;
 }

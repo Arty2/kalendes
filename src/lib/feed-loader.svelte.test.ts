@@ -321,3 +321,15 @@ describe('forgetChangedFeeds and removed feeds', () => {
     expect(events.byFeed.b).toBeUndefined();
   });
 });
+
+describe('a feed naming a zone Intl does not know', () => {
+  it('falls back to the zone its name suggests', async () => {
+    config.feeds = [{ ...feed('a', 'https://a.test/a.ics'), name: 'Tokyo office' }];
+    fetchMock.mockImplementation(async () => {
+      const p = parsed('a', 'x');
+      return { ...p, result: { ...p.result, timezone: 'Tokyo Standard Time' } };
+    });
+    await loadAllFeeds(RANGE);
+    expect(events.tzByFeed.a).toBe('Asia/Tokyo');
+  });
+});

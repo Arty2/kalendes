@@ -8,6 +8,7 @@
 import {
   ui, config, zoom, events, isKiosk,
   createImportedLane, addEventsToLane, setFeedHidden, removeLocalLane, clearDraftLane,
+  nextFeedOrder,
 } from './state.svelte';
 import { decideShareImport, stripShareParam } from './share';
 import { viewport } from './viewport.svelte';
@@ -16,7 +17,7 @@ import { clearKioskHome } from './kiosk-idle';
 import { isDefaultOnlyFeeds, isDefaultOnlyRules, scratchpadFeed, uniqueFeedId } from './storage';
 import { forgetChangedFeeds } from './feed-loader.svelte';
 import { SCRATCHPAD_FEED_ID } from './types';
-import type { DecodedShare, ShareImportDecision } from './types';
+import type { CalendarFeed, DecodedShare, ShareImportDecision } from './types';
 
 const REFUSALS: Record<Extract<ShareImportDecision, { action: 'refuse' }>['reason'], string> = {
   locked: 'This device is in kiosk mode. Unlock it with its PIN, then open the link again.',
@@ -89,10 +90,6 @@ export function existingUrl(url: string): boolean {
   return config.feeds.some((f) => f.source.kind === 'user' && f.source.url === url);
 }
 
-function nextOrder(): number {
-  return config.feeds.reduce((m, f) => Math.max(m, f.order), -1) + 1;
-}
-
 function applyView(link: DecodedShare): void {
   const v = link.view;
   if (!v) return;
@@ -130,7 +127,7 @@ function applyLocalFeeds(link: DecodedShare): void {
 }
 
 function merge(link: DecodedShare): void {
-  let order = nextOrder();
+  let order = nextFeedOrder();
   for (const feed of link.feeds) {
     if (feed.source.kind !== 'user') continue;
     if (existingUrl(feed.source.url)) continue;
@@ -151,7 +148,9 @@ function replace(link: DecodedShare, sign: boolean): void {
   // decoded feeds are all URL feeds, so without this the Draft would vanish
   // until a reload re-injected a fresh (forced-hidden) one.
   const draft = config.feeds.find((f) => f.id === SCRATCHPAD_FEED_ID) ?? scratchpadFeed(0);
-  const replaced = link.feeds.map((f, i) => ({ ...f, order: i }));
+  // Ids come from the URLs, and a link may carry the same one twice.
+  const replaced: CalendarFeed[] = [];
+  for (const f of link.feeds) replaced.push({ ...f, id: uniqueFeedId(f.id, replaced), order: replaced.length });
   const before = $state.snapshot(config.feeds) as typeof config.feeds;
   config.feeds = [...replaced, { ...draft, order: replaced.length }];
   // A kept id may now point at another URL: drop what its old one left.

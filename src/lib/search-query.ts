@@ -23,13 +23,14 @@ export type SearchQuery = {
 const OPERATOR = /^(in|cal|loc|location|after|from|before|until):(.*)$/i;
 
 // Split into words, keeping "quoted runs" (and op:"quoted runs") together.
-function tokenize(q: string): Array<{ text: string; quoted: boolean }> {
-  const out: Array<{ text: string; quoted: boolean }> = [];
+// `op`: may be an operator — not when the "in:" is itself inside the quotes.
+function tokenize(q: string): Array<{ text: string; quoted: boolean; op: boolean }> {
+  const out: Array<{ text: string; quoted: boolean; op: boolean }> = [];
   const re = /(\S*?)"([^"]*)"?|(\S+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(q))) {
-    if (m[3] != null) out.push({ text: m[3], quoted: false });
-    else out.push({ text: (m[1] ?? '') + m[2], quoted: true });
+    if (m[3] != null) out.push({ text: m[3], quoted: false, op: true });
+    else out.push({ text: (m[1] ?? '') + m[2], quoted: true, op: OPERATOR.test(m[1] ?? '') });
   }
   return out;
 }
@@ -45,7 +46,7 @@ export function parseSearchQuery(raw: string, todayMs: number, order: DateOrder)
   const q: SearchQuery = { text: '', phrases: [], calendars: [], locations: [], afterMs: null, beforeMs: null };
   const words: string[] = [];
   for (const tok of tokenize(raw)) {
-    const op = OPERATOR.exec(tok.text);
+    const op = tok.op ? OPERATOR.exec(tok.text) : null;
     if (op) {
       const key = op[1]!.toLowerCase();
       const value = op[2]!.trim();

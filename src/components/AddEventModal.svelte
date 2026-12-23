@@ -1,6 +1,7 @@
 <script lang="ts">
   import IconButton from './IconButton.svelte';
   import ConfirmButton from './ConfirmButton.svelte';
+  import { createDismissPress } from '../lib/dialog-press';
   import { ui, config, addScratchpadEvent, updateScratchpadEvent, deleteScratchpadEvent, localEventForEdit } from '../lib/state.svelte';
   import { FEED_CATEGORIES, SCRATCHPAD_FEED_ID, type FeedCategory } from '../lib/types';
   import { errorBuzz } from '../lib/haptics';
@@ -470,7 +471,9 @@
     close();
   }
 
+  const press = createDismissPress();
   function onDialogPointerDown(e: PointerEvent): void {
+    press.down(e);
     if (dismissing) return;
     swipeStartY = e.clientY;
   }
@@ -478,7 +481,13 @@
     if (swipeStartY == null || dismissing) return;
     const dy = swipeStartY - e.clientY;
     swipeStartY = null;
-    if (dy > 80) dismissing = true;
+    if (dy > 80 && press.mayDismiss(e)) startDismiss();
+  }
+  // Closed by the transform's transitionend; Chrome may not send one under
+  // reduced motion (see EventModal), so the timer makes sure.
+  function startDismiss(): void {
+    dismissing = true;
+    setTimeout(() => { if (dismissing) close(); }, 200);
   }
   function onDialogPointerCancel(): void {
     swipeStartY = null;
@@ -488,7 +497,7 @@
     if (dismissing && e.propertyName === 'transform') close();
   }
   function onClick(e: MouseEvent): void {
-    if (e.target === dialog) close();
+    if (press.onBackdrop(e, dialog)) close();
   }
 
   const categoryLabels: Record<FeedCategory, string> = {

@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte';
   import LocalBadge from './LocalBadge.svelte';
   import RulesEditor from './RulesEditor.svelte';
+  import { createDismissPress } from '../lib/dialog-press';
   import ConfigActions from './settings/ConfigActions.svelte';
   import { createDragReorder, reorderFlipDuration } from '../lib/drag-reorder.svelte';
   import {
@@ -16,6 +17,7 @@
     events,
     effectiveFeedTz,
     createImportedLane,
+    nextFeedOrder,
     removeLocalLane,
     laneExport,
     markLaneExported,
@@ -150,6 +152,7 @@
     deleteFeedState = 'idle';
   });
 
+  const press = createDismissPress();
   function onPanelPointerDown(e: PointerEvent): void {
     if (!e.isPrimary) return;
     if (dismissing) return;
@@ -162,7 +165,7 @@
     const dy = e.clientY - swipeStartY;
     swipeStartX = null;
     swipeStartY = null;
-    if (dx > 80 && Math.abs(dx) > Math.abs(dy)) startDismiss();
+    if (dx > 80 && Math.abs(dx) > Math.abs(dy) && press.mayDismiss(e)) startDismiss();
   }
   function onPanelPointerCancel(): void {
     swipeStartX = null;
@@ -530,7 +533,7 @@
       name: formName.trim() || formFeedName || nextIncrementalName(UNTITLED, config.feeds.map((f) => f.name)),
       ...(formFeedName ? { feedName: formFeedName } : {}),
       collapsed: false,
-      order: config.feeds.length,
+      order: nextFeedOrder(),
       kind: resolvedCategory === 'holidays' ? 'holidays' : 'events',
       category: resolvedCategory,
       ...(formStyle ? { style: formStyle } : {}),
@@ -741,7 +744,7 @@
   }
 
   function onBackdropClick(e: MouseEvent): void {
-    if (e.target === e.currentTarget) onClose();
+    if (press.onBackdrop(e, e.currentTarget)) onClose();
   }
 
   function showFeedError(feed: CalendarFeed): void {
@@ -812,6 +815,7 @@
 <div
   class="backdrop"
   class:dismissing
+  onpointerdown={press.down}
   onclick={onBackdropClick}
   onkeydown={(e) => { if (e.key === 'Escape') onClose(); }}
   role="presentation"
